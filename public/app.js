@@ -200,8 +200,8 @@ function renderHomeLoan(h) {
   } else {
     cyclePaidEl.textContent = 'ยังไม่โอน';
     cyclePaidEl.className = 'mt-1.5 text-lg font-bold text-amber-400 sm:text-xl';
-    cycleExtraEl.textContent = `รอโอนรอบนี้ (ฐาน ${fmtTHB(h.base)})`;
-    cycleExtraEl.className = 'mt-0.5 text-[11px] text-slate-400';
+    cycleExtraEl.textContent = `⏳ ครบกำหนดไม่เกิน ${fmtThaiShortDate(h.dueDateStr)}`;
+    cycleExtraEl.className = 'mt-0.5 text-[11px] text-amber-300/90';
   }
 
   document.getElementById('home-total-extra').textContent =

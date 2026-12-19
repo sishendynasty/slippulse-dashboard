@@ -90,9 +90,13 @@ function isHomeLoanTransaction(tx) {
   return /ธอส|ธนาคารอาคารสงเคราะห์|\bghb\b|ค่าบ้าน|บ้านธอส/i.test(hay);
 }
 
-function getHomeLoanSummary(year, month, cycleStartDay = getCycleStartDay()) {
+function getHomeLoanSummary(year, month) {
   const base = getHomeLoanBase();
-  const { startDate, endDate } = getCycleRange(year, month, cycleStartDay);
+  const y = Number(year);
+  const m = Number(month);
+  const lastDayOfMonth = new Date(y, m, 0).getDate();
+  const dueDateStr = `${y}-${String(m).padStart(2, '0')}-${String(lastDayOfMonth).padStart(2, '0')}`;
+
   const allExpenses = db
     .prepare("SELECT * FROM transactions WHERE type = 'expense' AND amount >= 1000 ORDER BY tx_date DESC, id DESC")
     .all();
@@ -101,16 +105,17 @@ function getHomeLoanSummary(year, month, cycleStartDay = getCycleStartDay()) {
 
   let totalPaidAll = 0;
   let totalExtraAll = 0;
-  let cyclePaid = 0;
-  let cycleCount = 0;
+  let monthPaid = 0;
+  let monthCount = 0;
 
   const history = homeTxs.map((tx) => {
     const extra = Number(tx.amount) - base;
     totalPaidAll += Number(tx.amount);
     totalExtraAll += extra;
-    if (tx.tx_date >= startDate && tx.tx_date <= endDate) {
-      cyclePaid += Number(tx.amount);
-      cycleCount += 1;
+    // Home loan is due by the last day of each calendar month (not payday cycle)
+    if (tx.tx_year === y && tx.tx_month === m) {
+      monthPaid += Number(tx.amount);
+      monthCount += 1;
     }
     return {
       id: tx.id,
@@ -122,13 +127,16 @@ function getHomeLoanSummary(year, month, cycleStartDay = getCycleStartDay()) {
     };
   });
 
-  const cycleExtra = cycleCount > 0 ? cyclePaid - base * cycleCount : 0;
+  const monthExtra = monthCount > 0 ? monthPaid - base * monthCount : 0;
 
   return {
     base,
-    cyclePaid,
-    cycleExtra,
-    cyclePaidDone: cycleCount > 0,
+    year: y,
+    month: m,
+    dueDateStr,
+    cyclePaid: monthPaid,
+    cycleExtra: monthExtra,
+    cyclePaidDone: monthCount > 0,
     totalPaidAll,
     totalExtraAll,
     paymentCount: homeTxs.length,
@@ -137,8 +145,9 @@ function getHomeLoanSummary(year, month, cycleStartDay = getCycleStartDay()) {
 }
 
 function autoMarkHomeLoanBillPaid(txDate) {
-  const cycle = getCurrentCyclePeriod(new Date(`${txDate}T12:00:00+07:00`));
-  const targetYm = `${cycle.year}-${String(cycle.month).padStart(2, '0')}`;
+  // Home loan due date follows calendar month (last day of month)
+  const parts = parseDateParts(txDate);
+  const targetYm = parts.ym;
   const bills = db.prepare('SELECT * FROM recurring_bills WHERE is_active = 1').all();
   const homeBill = bills.find((b) => /ธอส|บ้าน|ghb|คอนโด|ที่พัก/i.test(`${b.name} ${b.notes}`));
   if (homeBill) {

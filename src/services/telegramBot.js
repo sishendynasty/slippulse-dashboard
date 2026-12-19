@@ -153,15 +153,15 @@ function buildMonthlySummaryText() {
 }
 
 function buildHomeLoanText() {
-  const cycle = getCurrentCyclePeriod();
-  const h = getHomeLoanSummary(cycle.year, cycle.month);
+  const now = getBangkokDateParts();
+  const h = getHomeLoanSummary(now.year, now.month);
   const lines = [
     `🏠 <b>สรุปค่าบ้าน ธอส (GHB)</b>`,
-    `• ค่างวดปกติ: <b>฿${formatTHB(h.base)}</b> / เดือน`,
-    `• รอบเดือนนี้ (${cycle.month}/${cycle.year}): ${
+    `• ค่างวดปกติ: <b>฿${formatTHB(h.base)}</b> / เดือน (ไม่เกินวันสุดท้ายของเดือน)`,
+    `• งวดเดือนนี้ (${now.month}/${now.year}): ${
       h.cyclePaidDone
         ? `✅ โอนแล้ว <b>฿${formatTHB(h.cyclePaid)}</b> (ทบ <b>${h.cycleExtra >= 0 ? '+' : ''}฿${formatTHB(h.cycleExtra)}</b>)`
-        : '⏳ ยังไม่ได้โอนในรอบนี้'
+        : `⏳ ยังไม่ได้โอน (ครบกำหนดไม่เกิน ${h.dueDateStr})`
     }`,
     ``,
     `💰 <b>ยอดทบสะสมทั้งหมด:</b> <b>${h.totalExtraAll >= 0 ? '+' : ''}฿${formatTHB(h.totalExtraAll)}</b>`,
