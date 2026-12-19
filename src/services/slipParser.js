@@ -138,7 +138,112 @@ async function parseSlipImage(imageBuffer, mimeType = 'image/jpeg', userHint = '
   };
 }
 
+/**
+ * Parse bank notification email (Krungsri KMA / Salary slip email) using Gemini API.
+ */
+async function parseEmailNotification({ subject = '', from = '', body = '', date = '' }) {
+  const apiKey = (process.env.GEMINI_API_KEY || '').trim();
+  let model = (process.env.GEMINI_MODEL || 'gemini-3.5-flash-lite').trim();
+  if (model === 'gemini-2.5-flash' || model === 'gemini-2.0-flash') {
+    model = 'gemini-3.5-flash-lite';
+  }
+  const now = getBangkokDateParts();
+
+  if (!apiKey) {
+    throw new Error('ยังไม่ได้ตั้งค่า GEMINI_API_KEY');
+  }
+
+  const prompt = `คุณคือระบบวิเคราะห์อีเมลแจ้งเตือนธุรกรรมทางการเงิน (เช่น อีเมลแจ้งเตือนโอนเงิน/จ่ายบิลจากแอปธนาคารกรุงศรี KMA, อีเมลแจ้งเตือนเงินเข้า, หรืออีเมลสลิปเงินเดือน)
+กรุณาวิเคราะห์อีเมลด้านล่างและตอบกลับเป็น JSON เท่านั้น (ห้ามใส่ markdown)
+
+กฎสำคัญ:
+1. ถ้าเป็นอีเมลโฆษณา, โปรโมชั่น, OTP, แจ้งเข้าสู่ระบบ, เปลี่ยนรหัสผ่าน หรือไม่ใช่รายการเงินเข้า/เงินออกจริง ให้ตั้ง "is_transaction": false
+2. ถ้าเป็นอีเมลสลิปเงินเดือน หรือเงินโอนเข้าบัญชี ให้ตั้ง "type": "income" (ถ้าเป็นเงินเดือนให้ category = "เงินเดือน")
+3. ถ้าเป็นอีเมลโอนเงินออก / จ่ายบิล / ชำระสินค้า / ถอนเงิน ให้ตั้ง "type": "expense"
+4. ถ้าโอนไป ธอส / ธนาคารอาคารสงเคราะห์ / GHB ให้ใส่คำว่า "ธอส" หรือ "GHB" ใน title หรือ receiver_name ด้วย
+
+โครงสร้าง JSON:
+{
+  "is_transaction": true/false,
+  "type": "income" หรือ "expense",
+  "amount": ตัวเลขจำนวนเงิน (number),
+  "title": "ชื่อรายการสั้นๆ ภาษาไทย",
+  "category": เลือก 1 จาก ["อาหารและเครื่องดื่ม", "เดินทาง", "ที่อยู่อาศัย", "บิลและสาธารณูปโภค", "ช้อปปิ้ง", "สุขภาพ", "สมาชิก/บันเทิง", "ถอนเงินสด", "เงินเดือน", "รายได้เสริม", "รายรับอื่นๆ", "อื่นๆ"],
+  "bank_name": "ชื่อธนาคาร เช่น Krungsri (KMA) หรือ Payroll",
+  "sender_name": "ผู้โอน (ถ้ามี)",
+  "receiver_name": "ผู้รับโอนหรือร้านค้า (ถ้ามี)",
+  "slip_ref": "เลขอ้างอิงธุรกรรม (ถ้ามี)",
+  "tx_date": "YYYY-MM-DD (แปลง พ.ศ. เป็น ค.ศ. เสมอ หากไม่พบให้ใช้ ${now.dateStr})",
+  "tx_time": "HH:mm (24 ชม. หากไม่พบให้ใช้ ${now.timeStr})"
+}
+
+ข้อมูลอีเมล:
+From: ${from}
+Subject: ${subject}
+Date: ${date}
+Body:
+${String(body || '').slice(0, 6000)}`;
+
+  const endpoint = `https://generativelanguage.googleapis.com/v1beta/models/${encodeURIComponent(model)}:generateContent`;
+  const response = await fetch(endpoint, {
+    method: 'POST',
+    headers: {
+      'Content-Type': 'application/json',
+      'x-goog-api-key': apiKey,
+    },
+    body: JSON.stringify({
+      contents: [{ parts: [{ text: prompt }] }],
+      generationConfig: {
+        temperature: 0.1,
+        responseMimeType: 'application/json',
+      },
+    }),
+  });
+
+  if (!response.ok) {
+    const errText = await response.text();
+    throw new Error(`Gemini API Error (${response.status}): ${errText.slice(0, 250)}`);
+  }
+
+  const json = await response.json();
+  const rawText = json?.candidates?.[0]?.content?.parts?.[0]?.text || '{}';
+  const cleaned = rawText.replace(/^```json\s*/i, '').replace(/```$/i, '').trim();
+  const data = JSON.parse(cleaned);
+
+  if (!data.is_transaction || !Number(data.amount)) {
+    return { is_transaction: false };
+  }
+
+  let txDate = String(data.tx_date || now.dateStr);
+  const dm = txDate.match(/^(\d{4})-(\d{2})-(\d{2})$/);
+  if (dm) {
+    let yr = Number(dm[1]);
+    if (yr > 2400) yr -= 543;
+    txDate = `${yr}-${dm[2]}-${dm[3]}`;
+  } else {
+    txDate = now.dateStr;
+  }
+
+  return {
+    is_transaction: true,
+    parsed: {
+      type: data.type === 'income' ? 'income' : 'expense',
+      amount: Math.abs(Number(data.amount) || 0),
+      title: String(data.title || subject || 'รายการจากอีเมล').trim(),
+      category: String(data.category || 'อื่นๆ').trim(),
+      bank_name: String(data.bank_name || 'Krungsri (Email)').trim(),
+      sender_name: String(data.sender_name || '').trim(),
+      receiver_name: String(data.receiver_name || '').trim(),
+      slip_ref: String(data.slip_ref || '').trim(),
+      tx_date: txDate,
+      tx_time: String(data.tx_time || now.timeStr).slice(0, 5),
+      notes: `Auto Email: ${String(subject || '').slice(0, 100)}`,
+    },
+  };
+}
+
 module.exports = {
   parseSlipImage,
+  parseEmailNotification,
   detectTypeFromHint,
 };

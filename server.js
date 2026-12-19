@@ -26,12 +26,13 @@ const {
   saveHomeLoanContract,
   getHomeLoanSummary,
 } = require('./src/db');
-const { parseSlipImage } = require('./src/services/slipParser');
+const { parseSlipImage, parseEmailNotification } = require('./src/services/slipParser');
 const {
   startTelegramBot,
   getBotStatus,
   sendDailySummaryToTelegram,
   sendBillReminderToTelegram,
+  notifyAutoRecordedTransaction,
 } = require('./src/services/telegramBot');
 const { startScheduler } = require('./src/services/scheduler');
 
@@ -129,6 +130,59 @@ app.post('/api/auth/logout', (req, res) => {
   if (session) activeSessions.delete(session.token);
   res.setHeader('Set-Cookie', `${SESSION_COOKIE_NAME}=; HttpOnly; SameSite=Lax; Path=/; Max-Age=0`);
   res.json({ ok: true });
+});
+
+// --- Real-Time Email Auto-Sync Webhook (Google Apps Script -> Railway) ---
+const WEBHOOK_SECRET = String(process.env.WEBHOOK_SECRET || `sp-wh-${DASHBOARD_PASSWORD}`);
+
+app.post('/api/webhook/email-notify', async (req, res) => {
+  try {
+    const provided = String(req.headers['x-webhook-secret'] || '');
+    if (!safeCompare(provided, WEBHOOK_SECRET)) {
+      return res.status(401).json({ ok: false, error: 'Invalid webhook secret' });
+    }
+
+    const { messageId = '', subject = '', from = '', body = '', date = '', attachmentBase64 = '', attachmentMime = '' } = req.body || {};
+    const dedupRef = messageId ? `GMAIL-${String(messageId).slice(0, 64)}` : '';
+
+    if (dedupRef) {
+      const exists = db.prepare('SELECT id FROM transactions WHERE slip_ref = ?').get(dedupRef);
+      if (exists) {
+        return res.json({ ok: true, skipped: true, reason: 'duplicate_email', id: exists.id });
+      }
+    }
+
+    let parsed;
+    if (attachmentBase64 && String(attachmentMime).startsWith('image/')) {
+      const buf = Buffer.from(attachmentBase64, 'base64');
+      const imgRes = await parseSlipImage(buf, attachmentMime, `${subject} ${body.slice(0, 200)}`);
+      if (!imgRes.is_slip || !imgRes.parsed.amount) {
+        return res.json({ ok: true, skipped: true, reason: 'not_a_slip' });
+      }
+      parsed = imgRes.parsed;
+    } else {
+      const emailRes = await parseEmailNotification({ subject, from, body, date });
+      if (!emailRes.is_transaction) {
+        return res.json({ ok: true, skipped: true, reason: 'not_a_transaction' });
+      }
+      parsed = emailRes.parsed;
+    }
+
+    const saved = addTransaction({
+      ...parsed,
+      slip_ref: dedupRef || parsed.slip_ref,
+      source: 'email',
+    });
+
+    notifyAutoRecordedTransaction(saved, 'Gmail Auto').catch((e) =>
+      console.error('[Telegram Auto Notify Err]', e.message)
+    );
+
+    res.status(201).json({ ok: true, transaction: saved });
+  } catch (err) {
+    console.error('[Email Webhook Error]', err);
+    res.status(500).json({ ok: false, error: err.message });
+  }
 });
 
 // Protect all slip images and API routes below

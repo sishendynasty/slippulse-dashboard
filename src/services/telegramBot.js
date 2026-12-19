@@ -604,9 +604,58 @@ function getBotStatus() {
   };
 }
 
+async function notifyAutoRecordedTransaction(saved, sourceLabel = 'Email Auto-Sync') {
+  const chatId = getChatId();
+  if (!botStatus.connected || !chatId) return false;
+
+  const todaySummary = getDailySummary(saved.tx_date);
+  const isIncome = saved.type === 'income';
+  const homeLines = [];
+  if (saved.homeLoan) {
+    const now = getBangkokDateParts();
+    const h = getHomeLoanSummary(now.year, now.month);
+    homeLines.push(
+      ``,
+      `🏠 <b>หักค่าบ้าน ธอส อัตโนมัติแล้ว!</b>`,
+      `• ค่างวดปกติ: ฿${formatTHB(saved.homeLoan.base)}`,
+      `• ยอดทบรอบนี้: <b>${saved.homeLoan.extra >= 0 ? '+' : ''}฿${formatTHB(saved.homeLoan.extra)}</b>`,
+      `• ยอดทบสะสมทั้งหมด: <b>${h.totalExtraAll >= 0 ? '+' : ''}฿${formatTHB(h.totalExtraAll)}</b> (${h.paymentCount} งวด)`
+    );
+  }
+
+  const text = [
+    isIncome
+      ? `🟢 <b>บันทึกรายรับอัตโนมัติ (${escapeHtml(sourceLabel)})</b>`
+      : `🔴 <b>บันทึกรายจ่ายอัตโนมัติ (${escapeHtml(sourceLabel)})</b>`,
+    ``,
+    `📌 รายการ: <b>${escapeHtml(saved.title)}</b>`,
+    `💵 จำนวนเงิน: <b>${isIncome ? '+' : '-'}฿${formatTHB(saved.amount)}</b>`,
+    `🏷️ หมวดหมู่: ${escapeHtml(saved.category)}`,
+    `🏦 ช่องทาง: ${escapeHtml(saved.bank_name || '-')}`,
+    `🕒 วัน/เวลา: ${saved.tx_date} ${saved.tx_time} น.`,
+    ...homeLines,
+    ``,
+    `📊 <b>สรุปวันนี้ (${saved.tx_date})</b>`,
+    `รับ ฿${formatTHB(todaySummary.income)} | จ่าย ฿${formatTHB(todaySummary.expense)} | สุทธิ <b>${todaySummary.net >= 0 ? '+' : ''}฿${formatTHB(todaySummary.net)}</b>`,
+  ].join('\n');
+
+  await sendMessage(chatId, text, {
+    reply_markup: {
+      inline_keyboard: [
+        [
+          { text: '🗑️ ลบรายการนี้', callback_data: `del_tx:${saved.id}` },
+          { text: '📅 สรุปรอบเดือนนี้', callback_data: 'cmd_month' },
+        ],
+      ],
+    },
+  });
+  return true;
+}
+
 module.exports = {
   startTelegramBot,
   getBotStatus,
   sendDailySummaryToTelegram,
   sendBillReminderToTelegram,
+  notifyAutoRecordedTransaction,
 };
