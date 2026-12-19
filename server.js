@@ -195,6 +195,24 @@ app.post('/api/webhook/email-notify', async (req, res) => {
       parsed = emailRes.parsed;
     }
 
+    // Smart content-based duplicate check (prevents double-recording statement vs email overlaps)
+    const contentDup = db
+      .prepare(
+        'SELECT id FROM transactions WHERE type = ? AND ABS(amount - ?) < 0.01 AND tx_date = ? AND tx_time = ? LIMIT 1'
+      )
+      .get(parsed.type, Number(parsed.amount), parsed.tx_date, parsed.tx_time);
+    if (contentDup) {
+      recordEmailSyncLog({
+        message_id: messageId,
+        subject,
+        sender: from,
+        status: 'skipped',
+        reason: `duplicate_tx:#${contentDup.id}`,
+        tx_id: contentDup.id,
+      });
+      return res.json({ ok: true, skipped: true, reason: 'duplicate_transaction', id: contentDup.id });
+    }
+
     const saved = addTransaction({
       ...parsed,
       slip_ref: dedupRef || parsed.slip_ref,
