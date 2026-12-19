@@ -1,6 +1,6 @@
 const cron = require('node-cron');
 const { getBangkokDateParts } = require('../db');
-const { sendDailySummaryToTelegram, sendBillReminderToTelegram } = require('./telegramBot');
+const { sendDailySummaryToTelegram } = require('./telegramBot');
 
 function getYesterdayBangkokDateStr() {
   const yesterday = new Date(Date.now() - 24 * 60 * 60 * 1000);
@@ -9,9 +9,8 @@ function getYesterdayBangkokDateStr() {
 
 function startScheduler() {
   const dailyCron = process.env.DAILY_SUMMARY_CRON || '0 0 * * *';
-  const billCron = process.env.BILL_REMINDER_CRON || '0 9 * * *';
 
-  // Midnight (00:00) daily summary of the day that just finished
+  // Midnight (00:00) daily digest only (includes upcoming/overdue monthly bills)
   if (cron.validate(dailyCron)) {
     cron.schedule(
       dailyCron,
@@ -27,25 +26,7 @@ function startScheduler() {
       },
       { timezone: 'Asia/Bangkok' }
     );
-    console.log(`[Scheduler] ตั้งเวลาแจ้งเตือนสรุปรายวันอัตโนมัติ: "${dailyCron}" (Asia/Bangkok)`);
-  }
-
-  // Morning (09:00) recurring bill reminder if any bills are due soon / overdue
-  if (cron.validate(billCron)) {
-    cron.schedule(
-      billCron,
-      async () => {
-        console.log('[Scheduler] กำลังตรวจสอบค่าใช้จ่ายประจำเดือนที่ใกล้ครบกำหนด...');
-        try {
-          const result = await sendBillReminderToTelegram();
-          console.log('[Scheduler] ผลลัพธ์แจ้งเตือนบิล:', result.sent ? 'ส่งแจ้งเตือนแล้ว' : result.reason);
-        } catch (err) {
-          console.error('[Scheduler] แจ้งเตือนบิลผิดพลาด:', err.message);
-        }
-      },
-      { timezone: 'Asia/Bangkok' }
-    );
-    console.log(`[Scheduler] ตั้งเวลาแจ้งเตือนบิลประจำเดือน: "${billCron}" (Asia/Bangkok)`);
+    console.log(`[Scheduler] ตั้งเวลาแจ้งเตือนสรุปรายวันทางเดียวเวลา 00:00 น.: "${dailyCron}" (Asia/Bangkok)`);
   }
 }
 

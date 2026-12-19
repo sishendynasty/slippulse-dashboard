@@ -1,9 +1,7 @@
 require('dotenv').config();
-const fs = require('node:fs');
 const path = require('node:path');
 const crypto = require('node:crypto');
 const express = require('express');
-const multer = require('multer');
 const {
   db,
   UPLOADS_DIR,
@@ -25,14 +23,18 @@ const {
   getHomeLoanBase,
   saveHomeLoanContract,
   getHomeLoanSummary,
+  recordEmailSyncLog,
+  getEmailSyncStats,
 } = require('./src/db');
-const { parseSlipImage, parseEmailNotification } = require('./src/services/slipParser');
 const {
-  startTelegramBot,
-  getBotStatus,
+  parseSlipImage,
+  extractTextFromPdfBuffer,
+  parseEmailNotification,
+} = require('./src/services/slipParser');
+const {
+  initTelegramNotifier,
+  getNotifierStatus,
   sendDailySummaryToTelegram,
-  sendBillReminderToTelegram,
-  notifyAutoRecordedTransaction,
 } = require('./src/services/telegramBot');
 const { startScheduler } = require('./src/services/scheduler');
 
@@ -136,15 +138,24 @@ app.post('/api/auth/logout', (req, res) => {
 const WEBHOOK_SECRET = String(process.env.WEBHOOK_SECRET || `sp-wh-${DASHBOARD_PASSWORD}`);
 
 app.post('/api/webhook/email-notify', async (req, res) => {
+  const {
+    messageId = '',
+    subject = '',
+    from = '',
+    body = '',
+    date = '',
+    attachmentBase64 = '',
+    attachmentMime = '',
+    attachmentName = '',
+  } = req.body || {};
+
   try {
     const provided = String(req.headers['x-webhook-secret'] || '');
     if (!safeCompare(provided, WEBHOOK_SECRET)) {
       return res.status(401).json({ ok: false, error: 'Invalid webhook secret' });
     }
 
-    const { messageId = '', subject = '', from = '', body = '', date = '', attachmentBase64 = '', attachmentMime = '' } = req.body || {};
     const dedupRef = messageId ? `GMAIL-${String(messageId).slice(0, 64)}` : '';
-
     if (dedupRef) {
       const exists = db.prepare('SELECT id FROM transactions WHERE slip_ref = ?').get(dedupRef);
       if (exists) {
@@ -153,16 +164,32 @@ app.post('/api/webhook/email-notify', async (req, res) => {
     }
 
     let parsed;
-    if (attachmentBase64 && String(attachmentMime).startsWith('image/')) {
+    const isPdf =
+      String(attachmentMime).toLowerCase().includes('pdf') ||
+      /\.pdf$/i.test(String(attachmentName || ''));
+    const isImg = String(attachmentMime).toLowerCase().startsWith('image/');
+
+    if (attachmentBase64 && isPdf) {
+      const pdfBuf = Buffer.from(attachmentBase64, 'base64');
+      const pdfText = await extractTextFromPdfBuffer(pdfBuf);
+      const emailRes = await parseEmailNotification({ subject, from, body, date, pdfText });
+      if (!emailRes.is_transaction) {
+        recordEmailSyncLog({ message_id: messageId, subject, sender: from, status: 'skipped', reason: 'pdf_not_transaction' });
+        return res.json({ ok: true, skipped: true, reason: 'not_a_transaction' });
+      }
+      parsed = emailRes.parsed;
+    } else if (attachmentBase64 && isImg) {
       const buf = Buffer.from(attachmentBase64, 'base64');
       const imgRes = await parseSlipImage(buf, attachmentMime, `${subject} ${body.slice(0, 200)}`);
       if (!imgRes.is_slip || !imgRes.parsed.amount) {
+        recordEmailSyncLog({ message_id: messageId, subject, sender: from, status: 'skipped', reason: 'not_a_slip' });
         return res.json({ ok: true, skipped: true, reason: 'not_a_slip' });
       }
       parsed = imgRes.parsed;
     } else {
       const emailRes = await parseEmailNotification({ subject, from, body, date });
       if (!emailRes.is_transaction) {
+        recordEmailSyncLog({ message_id: messageId, subject, sender: from, status: 'skipped', reason: 'not_a_transaction' });
         return res.json({ ok: true, skipped: true, reason: 'not_a_transaction' });
       }
       parsed = emailRes.parsed;
@@ -174,13 +201,25 @@ app.post('/api/webhook/email-notify', async (req, res) => {
       source: 'email',
     });
 
-    notifyAutoRecordedTransaction(saved, 'Gmail Auto').catch((e) =>
-      console.error('[Telegram Auto Notify Err]', e.message)
-    );
+    recordEmailSyncLog({
+      message_id: messageId,
+      subject,
+      sender: from,
+      status: 'synced',
+      reason: `${saved.type}:${saved.amount}`,
+      tx_id: saved.id,
+    });
 
     res.status(201).json({ ok: true, transaction: saved });
   } catch (err) {
     console.error('[Email Webhook Error]', err);
+    recordEmailSyncLog({
+      message_id: messageId,
+      subject,
+      sender: from,
+      status: 'error',
+      reason: err.message,
+    });
     res.status(500).json({ ok: false, error: err.message });
   }
 });
@@ -189,15 +228,6 @@ app.post('/api/webhook/email-notify', async (req, res) => {
 app.use('/uploads', requireAuth, express.static(UPLOADS_DIR));
 app.use('/api', requireAuth);
 
-const storage = multer.diskStorage({
-  destination: (_req, _file, cb) => cb(null, UPLOADS_DIR),
-  filename: (_req, file, cb) => {
-    const ext = path.extname(file.originalname || '.jpg') || '.jpg';
-    cb(null, `web-${Date.now()}-${Math.random().toString(36).slice(2, 7)}${ext}`);
-  },
-});
-const upload = multer({ storage, limits: { fileSize: 10 * 1024 * 1024 } });
-
 // --- Status & Dashboard Overview ---
 app.get('/api/status', (_req, res) => {
   res.json({
@@ -205,7 +235,8 @@ app.get('/api/status', (_req, res) => {
     now: getBangkokDateParts(),
     cycleStartDay: getCycleStartDay(),
     currentCycle: getCurrentCyclePeriod(),
-    bot: getBotStatus(),
+    bot: getNotifierStatus(),
+    emailSync: getEmailSyncStats(),
   });
 });
 
@@ -291,16 +322,7 @@ app.get('/api/dashboard', (req, res) => {
   });
 });
 
-// --- Transactions ---
-app.post('/api/transactions', (req, res) => {
-  try {
-    const tx = addTransaction({ ...req.body, source: req.body.source || 'web' });
-    res.status(201).json({ ok: true, transaction: tx });
-  } catch (err) {
-    res.status(400).json({ ok: false, error: err.message });
-  }
-});
-
+// --- Transactions (Edit & Delete only; new items auto-sync from Email) ---
 app.put('/api/transactions/:id', (req, res) => {
   try {
     const tx = updateTransaction(req.params.id, req.body || {});
@@ -315,26 +337,6 @@ app.delete('/api/transactions/:id', (req, res) => {
   const deleted = deleteTransaction(req.params.id);
   if (!deleted) return res.status(404).json({ ok: false, error: 'ไม่พบรายการที่ต้องการลบ' });
   res.json({ ok: true });
-});
-
-// --- Slip Upload + Gemini Vision OCR ---
-app.post('/api/slips/parse', upload.single('slip'), async (req, res) => {
-  try {
-    if (!req.file) {
-      return res.status(400).json({ ok: false, error: 'กรุณาอัปโหลดไฟล์รูปสลิป' });
-    }
-    const buffer = fs.readFileSync(req.file.path);
-    const hint = req.body.hint || '';
-    const result = await parseSlipImage(buffer, req.file.mimetype, hint);
-    res.json({
-      ok: true,
-      mode: result.mode,
-      slip_image_url: `/uploads/${req.file.filename}`,
-      parsed: result.parsed,
-    });
-  } catch (err) {
-    res.status(500).json({ ok: false, error: err.message });
-  }
 });
 
 // --- Recurring Monthly Bills ---
@@ -475,7 +477,7 @@ app.post('/api/backup/import', (req, res) => {
   }
 });
 
-// --- Telegram Notification Triggers (Test / Manual) ---
+// --- Telegram One-Way Midnight Digest Trigger (Manual Test) ---
 app.post('/api/notify/test-daily', async (req, res) => {
   try {
     const now = getBangkokDateParts();
@@ -487,17 +489,8 @@ app.post('/api/notify/test-daily', async (req, res) => {
   }
 });
 
-app.post('/api/notify/test-bills', async (_req, res) => {
-  try {
-    const result = await sendBillReminderToTelegram();
-    res.json({ ok: true, ...result });
-  } catch (err) {
-    res.status(500).json({ ok: false, error: err.message });
-  }
-});
-
 app.listen(PORT, () => {
   console.log(`\n🚀 SlipPulse Dashboard ทำงานแล้วที่: http://localhost:${PORT}\n`);
-  startTelegramBot();
+  initTelegramNotifier();
   startScheduler();
 });

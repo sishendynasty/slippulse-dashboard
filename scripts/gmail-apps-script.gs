@@ -1,7 +1,7 @@
 /**
  * SlipPulse Gmail Auto-Sync (Google Apps Script)
  * สำหรับบัญชี: chaiyasongkhram@gmail.com
- * ดักจับอีเมลแจ้งเตือนจาก Krungsri (KMA) และอีเมลสลิปเงินเดือน -> ส่งเข้า Railway อัตโนมัติทุก 1 นาที
+ * ดักจับอีเมลแจ้งเตือนจาก Krungsri (KMA) และอีเมลสลิปเงินเดือน (รองรับไฟล์แนบ PDF ติดรหัสผ่าน) -> ส่งเข้า Railway อัตโนมัติทุก 1 นาที
  */
 
 const WEBHOOK_URL = 'https://slippulse-dashboard-production.up.railway.app/api/webhook/email-notify';
@@ -35,14 +35,22 @@ function syncBankEmailsToSlipPulse() {
           body: msg.getPlainBody() || msg.getBody().replace(/<[^>]+>/g, ' '),
         };
 
-        // หากมีรูปสลิปแนบมาในอีเมล ส่งไปด้วยให้ Gemini Vision อ่าน
+        // รองรับทั้งไฟล์แนบ PDF (เช่น สลิปเงินเดือนติดรหัสผ่าน) และรูปภาพสลิป
         const attachments = msg.getAttachments();
         for (const att of attachments) {
-          const ct = att.getContentType() || '';
-          if (ct.startsWith('image/')) {
-            payload.attachmentBase64 = Utilities.base64Encode(att.getBytes());
-            payload.attachmentMime = ct;
-            break;
+          const ct = (att.getContentType() || '').toLowerCase();
+          const name = att.getName() || '';
+          const isPdf = ct.indexOf('pdf') !== -1 || /\.pdf$/i.test(name);
+          const isImg = ct.indexOf('image/') === 0;
+          if (isPdf || isImg) {
+            // จำกัดขนาดไฟล์ไม่เกิน 6 MB เพื่อความเร็ว
+            const bytes = att.getBytes();
+            if (bytes.length <= 6 * 1024 * 1024) {
+              payload.attachmentBase64 = Utilities.base64Encode(bytes);
+              payload.attachmentMime = isPdf ? 'application/pdf' : ct;
+              payload.attachmentName = name;
+              break;
+            }
           }
         }
 

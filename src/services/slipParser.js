@@ -139,9 +139,50 @@ async function parseSlipImage(imageBuffer, mimeType = 'image/jpeg', userHint = '
 }
 
 /**
- * Parse bank notification email (Krungsri KMA / Salary slip email) using Gemini API.
+ * Decrypt and extract text from a PDF attachment buffer using pdfjs-dist.
+ * Tries no password first, then iterates through PDF_PASSWORDS (default: babe01051997, 01051997).
  */
-async function parseEmailNotification({ subject = '', from = '', body = '', date = '' }) {
+async function extractTextFromPdfBuffer(pdfBuffer, extraPasswords = []) {
+  const pdfjs = await import('pdfjs-dist/legacy/build/pdf.mjs');
+  const envPasswords = String(process.env.PDF_PASSWORDS || 'babe01051997,01051997')
+    .split(',')
+    .map((s) => s.trim())
+    .filter(Boolean);
+  const candidates = ['', ...extraPasswords, ...envPasswords];
+
+  let doc = null;
+  let lastErr = null;
+  for (const pwd of candidates) {
+    try {
+      const data = new Uint8Array(pdfBuffer);
+      doc = await pdfjs.getDocument({ data, password: pwd || undefined }).promise;
+      break;
+    } catch (err) {
+      lastErr = err;
+    }
+  }
+  if (!doc) {
+    throw new Error(`ไม่สามารถปลดล็อกไฟล์ PDF ได้ (${lastErr?.message || 'wrong password'})`);
+  }
+
+  const pageTexts = [];
+  const maxPages = Math.min(doc.numPages, 5);
+  for (let p = 1; p <= maxPages; p++) {
+    const page = await doc.getPage(p);
+    const content = await page.getTextContent();
+    const text = content.items
+      .map((item) => (item.str || '').trim())
+      .filter(Boolean)
+      .join(' ');
+    if (text) pageTexts.push(text);
+  }
+  return pageTexts.join('\n');
+}
+
+/**
+ * Parse bank notification email (Krungsri KMA / Salary slip email + optional decrypted PDF text) using Gemini API.
+ */
+async function parseEmailNotification({ subject = '', from = '', body = '', date = '', pdfText = '' }) {
   const apiKey = (process.env.GEMINI_API_KEY || '').trim();
   let model = (process.env.GEMINI_MODEL || 'gemini-3.5-flash-lite').trim();
   if (model === 'gemini-2.5-flash' || model === 'gemini-2.0-flash') {
@@ -153,12 +194,12 @@ async function parseEmailNotification({ subject = '', from = '', body = '', date
     throw new Error('ยังไม่ได้ตั้งค่า GEMINI_API_KEY');
   }
 
-  const prompt = `คุณคือระบบวิเคราะห์อีเมลแจ้งเตือนธุรกรรมทางการเงิน (เช่น อีเมลแจ้งเตือนโอนเงิน/จ่ายบิลจากแอปธนาคารกรุงศรี KMA, อีเมลแจ้งเตือนเงินเข้า, หรืออีเมลสลิปเงินเดือน)
-กรุณาวิเคราะห์อีเมลด้านล่างและตอบกลับเป็น JSON เท่านั้น (ห้ามใส่ markdown)
+  const prompt = `คุณคือระบบวิเคราะห์อีเมลแจ้งเตือนธุรกรรมทางการเงิน (เช่น อีเมลแจ้งเตือนโอนเงิน/จ่ายบิลจากแอปธนาคารกรุงศรี KMA, อีเมลแจ้งเตือนเงินเข้า, หรืออีเมลสลิปเงินเดือน/Payslip)
+กรุณาวิเคราะห์ข้อมูลด้านล่างและตอบกลับเป็น JSON เท่านั้น (ห้ามใส่ markdown)
 
 กฎสำคัญ:
 1. ถ้าเป็นอีเมลโฆษณา, โปรโมชั่น, OTP, แจ้งเข้าสู่ระบบ, เปลี่ยนรหัสผ่าน หรือไม่ใช่รายการเงินเข้า/เงินออกจริง ให้ตั้ง "is_transaction": false
-2. ถ้าเป็นอีเมลสลิปเงินเดือน หรือเงินโอนเข้าบัญชี ให้ตั้ง "type": "income" (ถ้าเป็นเงินเดือนให้ category = "เงินเดือน")
+2. ถ้าเป็นอีเมลสลิปเงินเดือน (Payslip) ให้ดึงยอด "เงินได้สุทธิ / รายรับสุทธิ / Net Pay / Net Income" เป็น amount และตั้ง "type": "income", "category": "เงินเดือน"
 3. ถ้าเป็นอีเมลโอนเงินออก / จ่ายบิล / ชำระสินค้า / ถอนเงิน ให้ตั้ง "type": "expense"
 4. ถ้าโอนไป ธอส / ธนาคารอาคารสงเคราะห์ / GHB ให้ใส่คำว่า "ธอส" หรือ "GHB" ใน title หรือ receiver_name ด้วย
 
@@ -182,7 +223,8 @@ From: ${from}
 Subject: ${subject}
 Date: ${date}
 Body:
-${String(body || '').slice(0, 6000)}`;
+${String(body || '').slice(0, 5000)}
+${pdfText ? `\nเนื้อหาจากไฟล์แนบ PDF:\n${String(pdfText).slice(0, 6000)}` : ''}`;
 
   const endpoint = `https://generativelanguage.googleapis.com/v1beta/models/${encodeURIComponent(model)}:generateContent`;
   const response = await fetch(endpoint, {
@@ -244,6 +286,7 @@ ${String(body || '').slice(0, 6000)}`;
 
 module.exports = {
   parseSlipImage,
+  extractTextFromPdfBuffer,
   parseEmailNotification,
   detectTypeFromHint,
 };

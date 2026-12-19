@@ -200,26 +200,56 @@ async function fetchStatus() {
     const json = await res.json();
     if (!json.ok) return;
 
-    const { bot, now } = json;
+    const { bot, emailSync } = json;
     const botBadge = document.getElementById('badge-bot');
-    const geminiBadge = document.getElementById('badge-gemini');
+    const syncBadge = document.getElementById('badge-email-sync');
 
     if (botBadge) {
       botBadge.innerHTML = bot.connected
-        ? `<span class="h-1.5 w-1.5 rounded-full bg-emerald-400"></span> ${escapeHtml(bot.username)}`
-        : `<span class="h-1.5 w-1.5 rounded-full bg-amber-400"></span> Telegram: Standby`;
+        ? `<span class="h-1.5 w-1.5 rounded-full bg-sky-400"></span> แจ้งเตือน 00:00 น.`
+        : `<span class="h-1.5 w-1.5 rounded-full bg-amber-400"></span> Telegram: รอตั้งค่า`;
     }
-    if (geminiBadge) {
-      geminiBadge.innerHTML = bot.geminiConfigured
-        ? `<span class="h-1.5 w-1.5 rounded-full bg-emerald-400"></span> Gemini AI`
-        : `<span class="h-1.5 w-1.5 rounded-full bg-sky-400"></span> Gemini Demo`;
+    if (syncBadge && emailSync) {
+      syncBadge.innerHTML = `<span class="h-1.5 w-1.5 rounded-full bg-emerald-400"></span> Email Sync (${emailSync.totalSynced})`;
     }
-
-    const txDateInput = document.getElementById('tx-date');
-    if (txDateInput && !txDateInput.value) txDateInput.value = now.dateStr;
+    renderEmailSyncLogs(emailSync);
   } catch (err) {
     console.error('Status fetch failed:', err);
   }
+}
+
+function renderEmailSyncLogs(emailSync) {
+  if (!emailSync) return;
+  const totalEl = document.getElementById('sync-total-badge');
+  const lastEl = document.getElementById('sync-last-label');
+  const listEl = document.getElementById('sync-logs-list');
+  if (totalEl) totalEl.textContent = `ซิงก์สำเร็จ ${emailSync.totalSynced} รายการ`;
+  if (lastEl) {
+    lastEl.textContent = emailSync.lastSyncedAt
+      ? `อัปเดตล่าสุด: ${emailSync.lastSyncedAt}`
+      : 'อัปเดตล่าสุด: รอรับอีเมลจาก Gmail Apps Script';
+  }
+  if (!listEl) return;
+  if (!emailSync.recentLogs || !emailSync.recentLogs.length) {
+    listEl.innerHTML = '<p class="text-slate-500">รอรับอีเมลแรกจาก Krungsri KMA หรือสลิปเงินเดือน...</p>';
+    return;
+  }
+  listEl.innerHTML = emailSync.recentLogs
+    .map((log) => {
+      const cls =
+        log.status === 'synced'
+          ? 'text-emerald-400'
+          : log.status === 'error'
+          ? 'text-rose-400'
+          : 'text-slate-400';
+      return `
+        <div class="flex items-center justify-between gap-2 rounded-lg bg-slate-900/60 px-2.5 py-1.5">
+          <div class="min-w-0 flex-1 truncate text-slate-200">${escapeHtml(log.subject || '(ไม่มีหัวข้อ)')}</div>
+          <div class="shrink-0 font-num text-[10px] ${cls}">${escapeHtml(log.status)} • ${escapeHtml(String(log.synced_at || '').slice(11, 16))}</div>
+        </div>
+      `;
+    })
+    .join('');
 }
 
 async function loadDashboard(resetPagination = true) {
@@ -864,7 +894,6 @@ window.editTx = (id) => {
   if (!tx) return;
   document.getElementById('modal-tx-title').textContent = 'แก้ไขรายการธุรกรรม';
   document.getElementById('btn-tx-submit').textContent = 'บันทึกการแก้ไข';
-  document.getElementById('slip-dropzone-wrap').classList.add('hidden');
   document.getElementById('tx-id').value = tx.id;
   document.getElementById('tx-slip-url').value = tx.slip_image_url || '';
   document.getElementById('tx-type').value = tx.type;
@@ -925,31 +954,10 @@ window.deleteBill = async (id) => {
   }
 };
 
-function openNewTxModal() {
-  document.getElementById('modal-tx-title').textContent = 'อัปโหลดสลิป / บันทึกรายการ';
-  document.getElementById('btn-tx-submit').textContent = 'บันทึกรายการ';
-  document.getElementById('slip-dropzone-wrap').classList.remove('hidden');
-  document.getElementById('form-tx').reset();
-  document.getElementById('tx-id').value = '';
-  document.getElementById('tx-slip-url').value = '';
-  document.getElementById('slip-parse-status').textContent = 'รองรับสลิปทุกธนาคาร (JPG, PNG, WEBP) หรือกรอกข้อมูลด้านล่าง';
-  if (state.data?.now) {
-    document.getElementById('tx-date').value = state.data.now.dateStr;
-    document.getElementById('tx-time').value = state.data.now.timeStr;
-  }
-  openModal('modal-tx');
-}
-
 async function triggerDailyNotify() {
   const res = await fetch('/api/notify/test-daily', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: '{}' });
   const json = await res.json();
   showToast(json.sent ? 'ส่งสรุปรายวันไปยัง Telegram เรียบร้อยแล้ว!' : json.reason || 'ส่งไม่สำเร็จ', json.sent ? 'success' : 'error');
-}
-
-async function triggerBillsNotify() {
-  const res = await fetch('/api/notify/test-bills', { method: 'POST' });
-  const json = await res.json();
-  showToast(json.sent ? 'ส่งแจ้งเตือนบิลประจำเดือนไปยัง Telegram แล้ว!' : json.reason || 'ส่งไม่สำเร็จ', json.sent ? 'success' : 'error');
 }
 
 let countdownStarted = false;
@@ -1057,8 +1065,10 @@ document.addEventListener('DOMContentLoaded', () => {
   document.getElementById('mob-nav-overview').addEventListener('click', () => switchPageTab('overview'));
   document.getElementById('mob-nav-homeloan').addEventListener('click', () => switchPageTab('homeloan'));
   document.getElementById('btn-goto-homeloan').addEventListener('click', () => switchPageTab('homeloan'));
-  document.getElementById('mob-nav-add').addEventListener('click', openNewTxModal);
-  document.getElementById('mob-nav-bot').addEventListener('click', () => openModal('modal-bot'));
+  document.getElementById('mob-nav-bot').addEventListener('click', () => {
+    fetchStatus();
+    openModal('modal-bot');
+  });
 
   // Period Prev / Next / Reset / Cycle / Day
   document.getElementById('btn-prev-month').addEventListener('click', () => {
@@ -1156,17 +1166,17 @@ document.addEventListener('DOMContentLoaded', () => {
   });
 
   // Modals Open/Close (Buttons, Backdrop click, ESC key)
-  document.getElementById('btn-open-tx-modal').addEventListener('click', openNewTxModal);
   document.getElementById('btn-open-bill-modal').addEventListener('click', () => {
     document.getElementById('modal-bill-title').textContent = 'เพิ่มค่าใช้จ่ายประจำเดือน';
     document.getElementById('form-bill').reset();
     document.getElementById('bill-id').value = '';
     openModal('modal-bill');
   });
-  document.getElementById('btn-open-bot-modal').addEventListener('click', () => openModal('modal-bot'));
+  document.getElementById('btn-open-bot-modal').addEventListener('click', () => {
+    fetchStatus();
+    openModal('modal-bot');
+  });
   document.getElementById('btn-trigger-daily-notify').addEventListener('click', triggerDailyNotify);
-  document.getElementById('btn-trigger-bills-notify').addEventListener('click', triggerBillsNotify);
-  document.getElementById('btn-test-bill-notify').addEventListener('click', triggerBillsNotify);
 
   document.querySelectorAll('[data-close-modal]').forEach((btn) => {
     btn.addEventListener('click', () => closeModal(btn.dataset.closeModal));
@@ -1224,40 +1234,11 @@ document.addEventListener('DOMContentLoaded', () => {
     }
   });
 
-  // Slip Upload OCR
-  document.getElementById('slip-file-input').addEventListener('change', async (e) => {
-    const file = e.target.files?.[0];
-    if (!file) return;
-    const statusEl = document.getElementById('slip-parse-status');
-    statusEl.textContent = 'กำลังวิเคราะห์รูปสลิปด้วย Gemini AI...';
-    const fd = new FormData();
-    fd.append('slip', file);
-    try {
-      const res = await fetch('/api/slips/parse', { method: 'POST', body: fd });
-      const json = await res.json();
-      if (!json.ok) throw new Error(json.error || 'อ่านสลิปไม่สำเร็จ');
-      const p = json.parsed;
-      document.getElementById('tx-slip-url').value = json.slip_image_url || '';
-      document.getElementById('tx-type').value = p.type || 'expense';
-      document.getElementById('tx-amount').value = p.amount || '';
-      document.getElementById('tx-title').value = p.title || '';
-      document.getElementById('tx-category').value = p.category || 'อื่นๆ';
-      document.getElementById('tx-bank').value = p.bank_name || '';
-      document.getElementById('tx-date').value = p.tx_date || '';
-      document.getElementById('tx-time').value = p.tx_time || '';
-      document.getElementById('tx-ref').value = p.slip_ref || '';
-      statusEl.textContent = 'อ่านสลิปสำเร็จ! ตรวจสอบความถูกต้องแล้วกดบันทึกได้เลย';
-      showToast('อ่านข้อมูลจากสลิปเรียบร้อย', 'success');
-    } catch (err) {
-      statusEl.textContent = err.message;
-      showToast(err.message, 'error');
-    }
-  });
-
-  // Add / Edit Transaction Submit
+  // Edit Existing Transaction Submit
   document.getElementById('form-tx').addEventListener('submit', async (e) => {
     e.preventDefault();
     const id = document.getElementById('tx-id').value;
+    if (!id) return;
     const payload = {
       type: document.getElementById('tx-type').value,
       amount: Number(document.getElementById('tx-amount').value),
@@ -1267,20 +1248,16 @@ document.addEventListener('DOMContentLoaded', () => {
       tx_date: document.getElementById('tx-date').value,
       tx_time: document.getElementById('tx-time').value || '00:00',
       slip_ref: document.getElementById('tx-ref').value,
-      slip_image_url: document.getElementById('tx-slip-url').value,
-      source: 'web',
     };
-    const url = id ? `/api/transactions/${id}` : '/api/transactions';
-    const method = id ? 'PUT' : 'POST';
-    const res = await fetch(url, {
-      method,
+    const res = await fetch(`/api/transactions/${id}`, {
+      method: 'PUT',
       headers: { 'Content-Type': 'application/json' },
       body: JSON.stringify(payload),
     });
     const json = await res.json();
     if (json.ok) {
       closeModal('modal-tx');
-      showToast(id ? 'แก้ไขรายการเรียบร้อยแล้ว' : 'บันทึกรายการเรียบร้อยแล้ว', 'success');
+      showToast('แก้ไขรายการเรียบร้อยแล้ว', 'success');
       loadDashboard(false);
     } else {
       showToast(json.error || 'บันทึกไม่สำเร็จ', 'error');

@@ -60,7 +60,50 @@ db.exec(`
     key TEXT PRIMARY KEY,
     value TEXT NOT NULL
   );
+
+  CREATE TABLE IF NOT EXISTS email_sync_logs (
+    id INTEGER PRIMARY KEY AUTOINCREMENT,
+    message_id TEXT DEFAULT '',
+    subject TEXT DEFAULT '',
+    sender TEXT DEFAULT '',
+    status TEXT NOT NULL DEFAULT 'synced',
+    reason TEXT DEFAULT '',
+    tx_id INTEGER,
+    synced_at TEXT DEFAULT (datetime('now', '+7 hours'))
+  );
 `);
+
+function recordEmailSyncLog({ message_id = '', subject = '', sender = '', status = 'synced', reason = '', tx_id = null }) {
+  db.prepare(
+    `INSERT INTO email_sync_logs (message_id, subject, sender, status, reason, tx_id)
+     VALUES (?, ?, ?, ?, ?, ?)`
+  ).run(
+    String(message_id || '').slice(0, 120),
+    String(subject || '').slice(0, 200),
+    String(sender || '').slice(0, 160),
+    String(status || 'synced'),
+    String(reason || '').slice(0, 200),
+    tx_id ? Number(tx_id) : null
+  );
+}
+
+function getEmailSyncStats() {
+  const totalSynced = db
+    .prepare("SELECT COUNT(*) as cnt FROM email_sync_logs WHERE status = 'synced'")
+    .get().cnt;
+  const lastRow = db
+    .prepare('SELECT synced_at, status, subject FROM email_sync_logs ORDER BY id DESC LIMIT 1')
+    .get();
+  const recentLogs = db
+    .prepare('SELECT id, subject, sender, status, reason, tx_id, synced_at FROM email_sync_logs ORDER BY id DESC LIMIT 8')
+    .all();
+  return {
+    totalSynced,
+    lastSyncedAt: lastRow ? lastRow.synced_at : null,
+    lastStatus: lastRow ? lastRow.status : null,
+    recentLogs,
+  };
+}
 
 function getSetting(key, defaultValue = '') {
   const row = db.prepare('SELECT value FROM settings WHERE key = ?').get(key);
@@ -843,4 +886,6 @@ module.exports = {
   saveHomeLoanContract,
   isHomeLoanTransaction,
   getHomeLoanSummary,
+  recordEmailSyncLog,
+  getEmailSyncStats,
 };
