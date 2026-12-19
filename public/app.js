@@ -224,6 +224,112 @@ function renderHomeLoan(h) {
       )
       .join('');
   }
+
+  renderHomeLoanPage(h);
+}
+
+function simulateMortgage(balance, annualRatePct, monthlyPayment) {
+  if (balance <= 0 || monthlyPayment <= 0) return null;
+  const r = (annualRatePct / 100) / 12;
+  let bal = balance;
+  let months = 0;
+  let totalInterest = 0;
+  while (bal > 0.01 && months < 600) {
+    const interest = bal * r;
+    const principal = monthlyPayment - interest;
+    if (principal <= 0) return { infinite: true };
+    bal = Math.max(0, bal - principal);
+    totalInterest += interest;
+    months += 1;
+  }
+  return { months, years: months / 12, totalInterest };
+}
+
+function updateMortgageSimulator() {
+  const h = state.data?.homeLoan;
+  const slider = document.getElementById('sim-extra-slider');
+  const extra = Number(slider?.value || 0);
+  const label = document.getElementById('sim-extra-label');
+  if (label) label.textContent = `+฿${extra.toLocaleString('th-TH')}`;
+  const box = document.getElementById('sim-result-box');
+  if (!box || !h) return;
+
+  const c = h.contract || {};
+  const balance = Number(c.current_balance || 0);
+  const rate = Number(c.interest_rate || 0);
+  const base = Number(h.base || 9700);
+
+  if (balance <= 0 || rate <= 0) {
+    box.innerHTML = `<p class="text-slate-400">กรุณาระบุ <strong>ยอดหนี้คงเหลือ</strong> และ <strong>อัตราดอกเบี้ย</strong> ในปุ่ม "⚙️ ตั้งค่าสัญญาเงินกู้" (หรือส่งไฟล์ PDF สัญญาให้ช่วยนำเข้า) เพื่อคำนวณจำลองการโปะครับ</p>`;
+    return;
+  }
+
+  const normal = simulateMortgage(balance, rate, base);
+  const boosted = simulateMortgage(balance, rate, base + extra);
+  if (!normal || normal.infinite || !boosted || boosted.infinite) {
+    box.innerHTML = `<p class="text-rose-400">ค่างวดต่ำกว่าดอกเบี้ยต่อเดือน ไม่สามารถปิดยอดได้</p>`;
+    return;
+  }
+
+  const savedMonths = Math.max(0, normal.months - boosted.months);
+  const savedInterest = Math.max(0, normal.totalInterest - boosted.totalInterest);
+  const fmtYm = (m) => `${Math.floor(m / 12)} ปี ${m % 12} เดือน`;
+
+  box.innerHTML = `
+    <div class="flex justify-between"><span class="text-slate-400">จ่ายปกติ (${fmtTHB(base)}/ด.):</span><strong class="text-slate-200">${fmtYm(normal.months)}</strong></div>
+    <div class="flex justify-between"><span class="text-cyan-300">จ่ายพร้อมโปะ (${fmtTHB(base + extra)}/ด.):</span><strong class="text-cyan-400">${fmtYm(boosted.months)}</strong></div>
+    <div class="border-t border-slate-800 pt-2 flex justify-between"><span class="text-emerald-300">🎉 ปิดหนี้เร็วขึ้น:</span><strong class="text-emerald-400">${fmtYm(savedMonths)}</strong></div>
+    <div class="flex justify-between"><span class="text-emerald-300">💰 ประหยัดดอกเบี้ยได้:</span><strong class="text-emerald-400">${fmtTHB(savedInterest)}</strong></div>
+  `;
+}
+
+function renderHomeLoanPage(h) {
+  const c = h.contract || {};
+  document.getElementById('hl-bank-name').textContent = c.bank || 'ธนาคารอาคารสงเคราะห์ (ธอส)';
+  document.getElementById('hl-contract-sub').textContent = c.contract_no
+    ? `เลขที่สัญญา: ${c.contract_no}${c.start_date ? ` • เริ่มสัญญา ${fmtThaiShortDate(c.start_date)}` : ''}`
+    : 'ติดตามยอดหนี้คงเหลือ ความคืบหน้าการผ่อน ยอดโปะสะสม และจำลองลดดอกเบี้ย';
+
+  const orig = Number(c.original_principal || 0);
+  const bal = Number(c.current_balance || 0);
+  const paidPrincipal = orig > 0 ? Math.max(0, orig - bal) : 0;
+  const pct = orig > 0 ? Math.min(100, Math.round((paidPrincipal / orig) * 1000) / 10) : 0;
+
+  document.getElementById('hl-progress-pct').textContent = `${pct}%`;
+  document.getElementById('hl-progress-bar').style.width = `${pct}%`;
+  document.getElementById('hl-paid-principal').textContent = fmtTHB(paidPrincipal);
+  document.getElementById('hl-original-principal').textContent = fmtTHB(orig);
+
+  document.getElementById('hl-current-balance').textContent = bal > 0 ? fmtTHB(bal) : 'รอระบุยอดหนี้';
+  document.getElementById('hl-term-info').textContent = `สัญญากู้ ${c.term_years || 30} ปี`;
+  document.getElementById('hl-monthly-base').textContent = fmtTHB(h.base);
+  document.getElementById('hl-rate-info').textContent = c.interest_rate > 0 ? `ดอกเบี้ย ${c.interest_rate}% ต่อปี` : 'ดอกเบี้ย: รอระบุจากสัญญา';
+  document.getElementById('hl-extra-total').textContent = (h.totalExtraAll >= 0 ? '+' : '-') + fmtTHB(Math.abs(h.totalExtraAll));
+  document.getElementById('hl-extra-count').textContent = `จาก ${h.paymentCount} งวดที่โอน ธอส`;
+  document.getElementById('hl-refinance-date').textContent = c.refinance_date ? fmtThaiShortDate(c.refinance_date) : 'ยังไม่ระบุ';
+
+  document.getElementById('hl-history-total').textContent = `รวม ${fmtTHB(h.totalPaidAll)} (${h.paymentCount} งวด)`;
+  const tbody = document.getElementById('hl-history-tbody');
+  if (!h.history || !h.history.length) {
+    tbody.innerHTML = '<tr><td colspan="4" class="py-6 text-center text-slate-500">ยังไม่มีรายการโอน ธอส</td></tr>';
+  } else {
+    tbody.innerHTML = h.history
+      .map(
+        (item) => `
+          <tr>
+            <td class="py-2.5 text-slate-200">${escapeHtml(item.tx_date)}</td>
+            <td class="py-2.5 text-right font-medium text-white">${fmtTHB(item.amount)}</td>
+            <td class="py-2.5 text-right text-slate-400">${fmtTHB(item.base)}</td>
+            <td class="py-2.5 text-right font-semibold ${item.extra >= 0 ? 'text-cyan-400' : 'text-rose-400'}">
+              ${item.extra >= 0 ? '+' : ''}${fmtTHB(item.extra)}
+            </td>
+          </tr>
+        `
+      )
+      .join('');
+  }
+
+  updateMortgageSimulator();
 }
 
 function renderKPIs(data) {
@@ -451,7 +557,11 @@ function renderBills(bills) {
             <div class="flex items-start justify-between gap-2">
               <div>
                 <h3 class="font-medium text-white">${escapeHtml(b.name)}</h3>
-                <p class="mt-0.5 text-xs text-slate-400">${escapeHtml(b.category)} • จ่ายก่อนวันที่ <strong class="text-slate-200">${b.actual_due_day}</strong></p>
+                <p class="mt-0.5 text-xs text-slate-400">${escapeHtml(b.category)} • ${
+                  b.due_day >= 31
+                    ? `จ่ายไม่เกิน<strong class="text-slate-200">สิ้นเดือน (วันที่ ${b.actual_due_day})</strong>`
+                    : `จ่ายก่อนวันที่ <strong class="text-slate-200">${b.actual_due_day}</strong>`
+                }</p>
               </div>
               ${badgeHtml}
             </div>
@@ -874,6 +984,73 @@ document.addEventListener('DOMContentLoaded', () => {
   });
 
   document.getElementById('btn-open-bot-modal').addEventListener('click', () => openModal('modal-bot'));
+
+  // Page tab switcher (Overview vs Home Loan Debt)
+  const navOverview = document.getElementById('nav-tab-overview');
+  const navHomeLoan = document.getElementById('nav-tab-homeloan');
+  const viewOverview = document.getElementById('view-overview');
+  const viewHomeLoan = document.getElementById('view-homeloan');
+
+  function switchPageTab(tab) {
+    if (tab === 'homeloan') {
+      viewOverview.classList.add('hidden');
+      viewHomeLoan.classList.remove('hidden');
+      navHomeLoan.className = 'inline-flex items-center gap-1.5 rounded-xl bg-cyan-600/90 px-3.5 py-1.5 text-xs font-medium text-white shadow-sm transition sm:text-sm';
+      navOverview.className = 'inline-flex items-center gap-1.5 rounded-xl px-3.5 py-1.5 text-xs font-medium text-slate-400 transition hover:bg-slate-800/80 hover:text-white sm:text-sm';
+    } else {
+      viewHomeLoan.classList.add('hidden');
+      viewOverview.classList.remove('hidden');
+      navOverview.className = 'inline-flex items-center gap-1.5 rounded-xl bg-indigo-600/90 px-3.5 py-1.5 text-xs font-medium text-white shadow-sm transition sm:text-sm';
+      navHomeLoan.className = 'inline-flex items-center gap-1.5 rounded-xl px-3.5 py-1.5 text-xs font-medium text-slate-400 transition hover:bg-slate-800/80 hover:text-white sm:text-sm';
+    }
+  }
+  navOverview.addEventListener('click', () => switchPageTab('overview'));
+  navHomeLoan.addEventListener('click', () => switchPageTab('homeloan'));
+
+  document.getElementById('sim-extra-slider').addEventListener('input', updateMortgageSimulator);
+
+  document.getElementById('btn-open-hl-modal').addEventListener('click', () => {
+    const h = state.data?.homeLoan || {};
+    const c = h.contract || {};
+    document.getElementById('hl-in-bank').value = c.bank || 'ธนาคารอาคารสงเคราะห์ (ธอส)';
+    document.getElementById('hl-in-contract').value = c.contract_no || '';
+    document.getElementById('hl-in-original').value = c.original_principal || '';
+    document.getElementById('hl-in-balance').value = c.current_balance || '';
+    document.getElementById('hl-in-base').value = h.base || 9700;
+    document.getElementById('hl-in-rate').value = c.interest_rate || '';
+    document.getElementById('hl-in-term').value = c.term_years || 30;
+    document.getElementById('hl-in-start').value = c.start_date || '';
+    document.getElementById('hl-in-refinance').value = c.refinance_date || '';
+    openModal('modal-homeloan');
+  });
+
+  document.getElementById('form-homeloan').addEventListener('submit', async (e) => {
+    e.preventDefault();
+    const payload = {
+      bank: document.getElementById('hl-in-bank').value,
+      contract_no: document.getElementById('hl-in-contract').value,
+      original_principal: Number(document.getElementById('hl-in-original').value || 0),
+      current_balance: Number(document.getElementById('hl-in-balance').value || 0),
+      monthly_installment: Number(document.getElementById('hl-in-base').value || 9700),
+      interest_rate: Number(document.getElementById('hl-in-rate').value || 0),
+      term_years: Number(document.getElementById('hl-in-term').value || 30),
+      start_date: document.getElementById('hl-in-start').value,
+      refinance_date: document.getElementById('hl-in-refinance').value,
+    };
+    const res = await fetch('/api/settings/home-loan-contract', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify(payload),
+    });
+    const json = await res.json();
+    if (json.ok) {
+      closeModal('modal-homeloan');
+      showToast('บันทึกข้อมูลสัญญาเงินกู้บ้านเรียบร้อยแล้ว!', 'success');
+      loadDashboard();
+    } else {
+      showToast(json.error || 'บันทึกไม่สำเร็จ', 'error');
+    }
+  });
   document.getElementById('btn-edit-home-base').addEventListener('click', async () => {
     const current = state.data?.homeLoan?.base || 9700;
     const input = prompt('กำหนดค่างวดบ้านปกติ (บาท/เดือน) สำหรับคำนวณยอดทบ:', String(current));

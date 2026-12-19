@@ -22,6 +22,7 @@ const {
   setSetting,
   getCurrentCyclePeriod,
   getHomeLoanBase,
+  saveHomeLoanContract,
   getHomeLoanSummary,
 } = require('./src/db');
 const { parseSlipImage } = require('./src/services/slipParser');
@@ -169,6 +170,15 @@ app.post('/api/settings/home-loan', (req, res) => {
   }
   setSetting('home_loan_base', String(base));
   res.json({ ok: true, base: getHomeLoanBase() });
+});
+
+app.post('/api/settings/home-loan-contract', (req, res) => {
+  try {
+    const contract = saveHomeLoanContract(req.body || {});
+    res.json({ ok: true, contract });
+  } catch (err) {
+    res.status(400).json({ ok: false, error: err.message });
+  }
 });
 
 app.get('/api/dashboard', (req, res) => {

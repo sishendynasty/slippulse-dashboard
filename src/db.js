@@ -90,6 +90,46 @@ function isHomeLoanTransaction(tx) {
   return /ธอส|ธนาคารอาคารสงเคราะห์|\bghb\b|ค่าบ้าน|บ้านธอส/i.test(hay);
 }
 
+function getHomeLoanContract() {
+  const raw = getSetting('home_loan_contract', '');
+  const defaults = {
+    bank: 'ธนาคารอาคารสงเคราะห์ (ธอส)',
+    contract_no: '',
+    original_principal: 0,
+    current_balance: 0,
+    interest_rate: 0,
+    term_years: 30,
+    start_date: '',
+    refinance_date: '',
+    monthly_installment: getHomeLoanBase(),
+    notes: '',
+  };
+  if (!raw) return defaults;
+  try {
+    return { ...defaults, ...JSON.parse(raw), monthly_installment: getHomeLoanBase() };
+  } catch {
+    return defaults;
+  }
+}
+
+function saveHomeLoanContract(data) {
+  const current = getHomeLoanContract();
+  const next = {
+    ...current,
+    ...data,
+    original_principal: Number(data.original_principal ?? current.original_principal) || 0,
+    current_balance: Number(data.current_balance ?? current.current_balance) || 0,
+    interest_rate: Number(data.interest_rate ?? current.interest_rate) || 0,
+    term_years: Number(data.term_years ?? current.term_years) || 30,
+  };
+  if (data.monthly_installment && Number(data.monthly_installment) > 0) {
+    setSetting('home_loan_base', String(Number(data.monthly_installment)));
+    next.monthly_installment = Number(data.monthly_installment);
+  }
+  setSetting('home_loan_contract', JSON.stringify(next));
+  return next;
+}
+
 function getHomeLoanSummary(year, month) {
   const base = getHomeLoanBase();
   const y = Number(year);
@@ -131,6 +171,7 @@ function getHomeLoanSummary(year, month) {
 
   return {
     base,
+    contract: getHomeLoanContract(),
     year: y,
     month: m,
     dueDateStr,
@@ -140,7 +181,7 @@ function getHomeLoanSummary(year, month) {
     totalPaidAll,
     totalExtraAll,
     paymentCount: homeTxs.length,
-    history: history.slice(0, 12),
+    history: history.slice(0, 24),
   };
 }
 
@@ -766,6 +807,8 @@ module.exports = {
   getCycleRange,
   getCurrentCyclePeriod,
   getHomeLoanBase,
+  getHomeLoanContract,
+  saveHomeLoanContract,
   isHomeLoanTransaction,
   getHomeLoanSummary,
 };
