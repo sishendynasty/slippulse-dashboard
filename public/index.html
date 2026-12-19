@@ -2,37 +2,32 @@
 <html lang="th" class="dark">
 <head>
   <meta charset="UTF-8" />
-  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>SlipPulse — Dashboard สรุปรายรับ-รายจ่ายจากสลิป</title>
-  <script src="https://cdn.tailwindcss.com"></script>
-  <script>
-    tailwind.config = {
-      darkMode: 'class',
-      theme: {
-        extend: {
-          colors: {
-            slatebg: '#070b14',
-            surface: '#0f172a',
-          },
-        },
-      },
-    };
-  </script>
-  <script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.7/dist/chart.umd.min.js"></script>
-  <link rel="stylesheet" href="/styles.css" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
+  <meta name="theme-color" content="#050811" />
+  <meta name="apple-mobile-web-app-capable" content="yes" />
+  <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
+  <meta name="apple-mobile-web-app-title" content="SlipPulse" />
+  <title>SlipPulse — Personal Finance & Home Loan</title>
+  <link rel="manifest" href="/manifest.json" />
+  <link rel="icon" type="image/svg+xml" href="/icon.svg" />
+  <link rel="apple-touch-icon" href="/icon.svg" />
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=Prompt:wght@300;400;500;600;700&display=swap" rel="stylesheet" />
+  <link rel="stylesheet" href="/output.css" />
+  <script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.7/dist/chart.umd.min.js" defer></script>
+  <script src="https://unpkg.com/lucide@0.468.0/dist/umd/lucide.min.js" defer></script>
 </head>
 <body class="text-slate-100 antialiased selection:bg-indigo-500/30 selection:text-indigo-200">
   <!-- Passcode Lock Screen -->
-  <div id="lock-screen" class="fixed inset-0 z-50 flex items-center justify-center bg-slatebg/95 p-4 backdrop-blur-2xl">
-    <div class="glass-card w-full max-w-sm rounded-3xl p-7 shadow-2xl">
+  <div id="lock-screen" class="fixed inset-0 z-50 flex items-center justify-center bg-[#050811]/95 p-4 backdrop-blur-2xl">
+    <div class="glass-card modal-panel w-full max-w-sm rounded-3xl p-7 shadow-2xl">
       <div class="mb-6 flex flex-col items-center text-center">
-        <div class="mb-3 flex h-14 w-14 items-center justify-center rounded-2xl bg-gradient-to-br from-indigo-500 via-violet-500 to-emerald-400 shadow-lg shadow-indigo-500/30">
-          <svg class="h-7 w-7 text-white" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2.2">
-            <path stroke-linecap="round" stroke-linejoin="round" d="M12 15v2m-6 4h12a2 2 0 002-2v-6a2 2 0 00-2-2H6a2 2 0 00-2 2v6a2 2 0 002 2zm10-10V7a4 4 0 00-8 0v4h8z" />
-          </svg>
+        <div class="mb-3.5 flex h-14 w-14 items-center justify-center rounded-2xl bg-gradient-to-br from-indigo-500 via-violet-500 to-emerald-400 shadow-lg shadow-indigo-500/30">
+          <i data-lucide="shield-check" class="h-7 w-7 text-white"></i>
         </div>
-        <h1 class="text-xl font-semibold text-white">SlipPulse Dashboard</h1>
-        <p class="mt-1 text-xs text-slate-400">กรุณาใส่รหัสผ่านเพื่อเข้าดูสรุปรายรับ-รายจ่าย</p>
+        <h1 class="text-xl font-semibold tracking-tight text-white">SlipPulse</h1>
+        <p class="mt-1 text-xs text-slate-400">ใส่รหัสผ่านเพื่อเข้าดูข้อมูลการเงินส่วนตัว</p>
       </div>
 
       <form id="form-login" class="space-y-4">
@@ -43,16 +38,17 @@
             inputmode="numeric"
             autocomplete="current-password"
             required
-            placeholder="ใส่รหัสผ่าน..."
-            class="w-full rounded-xl border border-slate-700/90 bg-slate-950/90 px-4 py-3 text-center text-lg tracking-[0.25em] text-white placeholder-slate-500 focus:border-indigo-500 focus:outline-none focus:ring-2 focus:ring-indigo-500/30"
+            placeholder="••••••••"
+            class="font-num w-full rounded-xl border border-slate-700/80 bg-slate-950/90 px-4 py-3 text-center text-lg tracking-[0.3em] text-white placeholder-slate-600 focus:border-indigo-500 focus:outline-none focus:ring-2 focus:ring-indigo-500/30"
           />
         </div>
         <p id="login-error" class="hidden text-center text-xs font-medium text-rose-400"></p>
         <button
           id="btn-login-submit"
           type="submit"
-          class="w-full rounded-xl bg-indigo-600 py-3 text-sm font-medium text-white shadow-lg shadow-indigo-600/25 transition hover:bg-indigo-500"
+          class="flex w-full items-center justify-center gap-2 rounded-xl bg-indigo-600 py-3 text-sm font-medium text-white shadow-lg shadow-indigo-600/25 transition hover:bg-indigo-500 active:scale-[0.99]"
         >
+          <i data-lucide="unlock" class="h-4 w-4"></i>
           ปลดล็อกเข้าใช้งาน
         </button>
       </form>
@@ -60,467 +56,488 @@
   </div>
 
   <!-- Protected App Shell -->
-  <div id="app-shell" class="hidden">
-  <!-- Top Navigation -->
-  <header class="sticky top-0 z-30 border-b border-slate-800/80 bg-slatebg/80 backdrop-blur-xl">
-    <div class="mx-auto flex max-w-7xl flex-wrap items-center justify-between gap-4 px-4 py-3.5 sm:px-6">
-      <!-- Brand -->
-      <div class="flex items-center gap-3">
-        <div class="flex h-10 w-10 items-center justify-center rounded-xl bg-gradient-to-br from-indigo-500 via-violet-500 to-emerald-400 shadow-lg shadow-indigo-500/25">
-          <svg class="h-5 w-5 text-white" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2.2">
-            <path stroke-linecap="round" stroke-linejoin="round" d="M9 14l6-6m-5.5.5h.01m4.99 5h.01M19 21V5a2 2 0 00-2-2H7a2 2 0 00-2 2v16l3.5-2 3.5 2 3.5-2 3.5 2z" />
-          </svg>
-        </div>
-        <div>
-          <h1 class="text-base font-semibold tracking-tight text-white sm:text-lg">SlipPulse</h1>
-          <p class="text-xs text-slate-400">สรุปรายรับ-รายจ่ายจากสลิป • Telegram Bot</p>
-        </div>
-      </div>
-
-      <!-- Status Pills -->
-      <div class="hidden items-center gap-2 lg:flex">
-        <span id="badge-bot" class="inline-flex items-center gap-1.5 rounded-full border border-slate-700/80 bg-slate-900/90 px-3 py-1 text-xs text-slate-300">
-          <span class="h-2 w-2 rounded-full bg-amber-400"></span>
-          Telegram: กำลังตรวจสอบ...
-        </span>
-        <span id="badge-gemini" class="inline-flex items-center gap-1.5 rounded-full border border-slate-700/80 bg-slate-900/90 px-3 py-1 text-xs text-slate-300">
-          <span class="h-2 w-2 rounded-full bg-slate-400"></span>
-          Gemini AI: ...
-        </span>
-        <span class="inline-flex items-center gap-1.5 rounded-full border border-indigo-500/25 bg-indigo-500/10 px-3 py-1 text-xs text-indigo-300">
-          <svg class="h-3.5 w-3.5" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2">
-            <path stroke-linecap="round" stroke-linejoin="round" d="M12 8v4l3 3m6-3a9 9 0 11-18 0 9 9 0 0118 0z" />
-          </svg>
-          แจ้งเตือน 00:00 น.
-        </span>
-      </div>
-
-      <!-- Actions -->
-      <div class="flex items-center gap-1.5 sm:gap-2">
-        <button id="btn-open-bot-modal" class="inline-flex items-center gap-1.5 rounded-xl border border-slate-700/80 bg-slate-900/80 px-2.5 py-2 text-xs font-medium text-slate-200 transition hover:border-sky-500/50 hover:bg-slate-800 sm:px-3 sm:text-sm" title="Telegram & แจ้งเตือน">
-          <svg class="h-4 w-4 text-sky-400" viewBox="0 0 24 24" fill="currentColor">
-            <path d="M11.944 0A12 12 0 0 0 0 12a12 12 0 0 0 12 12 12 12 0 0 0 12-12A12 12 0 0 0 12 0a12 12 0 0 0-.056 0zm4.962 7.224c.1-.002.321.023.465.14a.506.506 0 0 1 .171.325c.016.093.036.306.02.472-.18 1.898-.962 6.502-1.36 8.627-.168.9-.499 1.201-.82 1.23-.696.065-1.225-.46-1.9-.902-1.056-.693-1.653-1.124-2.678-1.8-1.185-.78-.417-1.21.258-1.91.177-.184 3.247-2.977 3.307-3.23.007-.032.014-.15-.056-.212s-.174-.041-.249-.024c-.106.024-1.793 1.14-5.061 3.345-.48.33-.913.49-1.302.48-.428-.008-1.252-.241-1.865-.44-.752-.245-1.349-.374-1.297-.789.027-.216.325-.437.893-.663 3.498-1.524 5.83-2.529 6.998-3.014 3.332-1.386 4.025-1.627 4.476-1.635z"/>
-          </svg>
-          <span class="hidden sm:inline">Telegram & แจ้งเตือน</span>
-        </button>
-        <button id="btn-open-tx-modal" class="inline-flex items-center gap-1.5 rounded-xl bg-indigo-600 px-3 py-2 text-xs font-medium text-white shadow-lg shadow-indigo-600/25 transition hover:bg-indigo-500 sm:px-3.5 sm:text-sm">
-          <svg class="h-4 w-4" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2.2">
-            <path stroke-linecap="round" stroke-linejoin="round" d="M12 4v16m8-8H4" />
-          </svg>
-          <span class="sm:hidden">เพิ่มสลิป</span>
-          <span class="hidden sm:inline">อัปโหลดสลิป / เพิ่มรายการ</span>
-        </button>
-        <button id="btn-logout" title="ล็อกหน้าจอ" class="inline-flex items-center justify-center rounded-xl border border-slate-700/80 bg-slate-900/80 p-2 text-slate-400 transition hover:border-rose-500/40 hover:bg-rose-500/10 hover:text-rose-300">
-          <svg class="h-4 w-4" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2">
-            <path stroke-linecap="round" stroke-linejoin="round" d="M12 15v2m-6 4h12a2 2 0 002-2v-6a2 2 0 00-2-2H6a2 2 0 00-2 2v6a2 2 0 002 2zm10-10V7a4 4 0 00-8 0v4h8z" />
-          </svg>
-        </button>
-      </div>
-    </div>
-    <!-- Page Navigation Tabs -->
-    <div class="mx-auto flex max-w-7xl items-center gap-2 border-t border-slate-800/60 px-3 py-2 sm:px-6">
-      <button id="nav-tab-overview" class="inline-flex items-center gap-1.5 rounded-xl bg-indigo-600/90 px-3.5 py-1.5 text-xs font-medium text-white shadow-sm transition sm:text-sm">
-        📊 ภาพรวมรายรับ-รายจ่าย
-      </button>
-      <button id="nav-tab-homeloan" class="inline-flex items-center gap-1.5 rounded-xl px-3.5 py-1.5 text-xs font-medium text-slate-400 transition hover:bg-slate-800/80 hover:text-white sm:text-sm">
-        🏠 ภาระหนี้สินค่าบ้าน
-      </button>
-    </div>
-  </header>
-
-  <main id="view-overview" class="mx-auto max-w-7xl space-y-5 px-3 py-4 sm:space-y-6 sm:px-6 sm:py-6">
-    <!-- Filter Bar + Today's Live Pulse -->
-    <section class="glass-card flex flex-col justify-between gap-3.5 rounded-2xl p-3.5 sm:p-4 lg:flex-row lg:items-center">
-      <!-- Period Selector -->
-      <div class="flex flex-col gap-2">
-        <div class="grid grid-cols-2 gap-2 sm:flex sm:flex-wrap sm:items-center sm:gap-2">
-          <select id="filter-cycle" class="col-span-2 w-full rounded-xl border border-indigo-500/40 bg-indigo-950/50 px-3 py-2 text-xs font-medium text-indigo-200 focus:border-indigo-400 focus:outline-none sm:col-span-1 sm:w-auto sm:text-sm">
-            <option value="24">รอบเงินเดือน (เริ่มวันที่ 24)</option>
-            <option value="25">รอบเงินเดือน (เริ่มวันที่ 25)</option>
-            <option value="1">ตามปฏิทิน (วันที่ 1–สิ้นเดือน)</option>
-          </select>
-          <select id="filter-month" class="w-full rounded-xl border border-slate-700/80 bg-slate-900 px-3 py-2 text-xs text-slate-100 focus:border-indigo-500 focus:outline-none sm:w-auto sm:text-sm">
-          </select>
-          <select id="filter-year" class="w-full rounded-xl border border-slate-700/80 bg-slate-900 px-3 py-2 text-xs text-slate-100 focus:border-indigo-500 focus:outline-none sm:w-auto sm:text-sm">
-          </select>
-          <select id="filter-day" class="w-full rounded-xl border border-slate-700/80 bg-slate-900 px-3 py-2 text-xs text-slate-100 focus:border-indigo-500 focus:outline-none sm:w-auto sm:text-sm">
-            <option value="">ทุกวันในรอบ</option>
-          </select>
-          <button id="btn-reset-today" class="w-full rounded-xl border border-slate-700/80 bg-slate-800/70 px-3 py-2 text-xs text-slate-300 transition hover:bg-slate-800 hover:text-white sm:w-auto">
-            รอบปัจจุบัน
-          </button>
-        </div>
-        <div id="cycle-range-label" class="text-[11px] text-indigo-300/90 sm:text-xs">
-          กำลังโหลดช่วงรอบบัญชี...
-        </div>
-      </div>
-
-      <!-- Today's Real-time Summary before 00:00 -->
-      <div class="flex flex-wrap items-center justify-between gap-2 rounded-xl border border-slate-800 bg-slate-950/70 px-3.5 py-2.5 text-xs sm:justify-start sm:gap-3 sm:px-4 sm:text-sm">
-        <div class="flex items-center gap-2">
-          <span class="relative flex h-2.5 w-2.5">
-            <span class="absolute inline-flex h-full w-full animate-ping rounded-full bg-emerald-400 opacity-75"></span>
-            <span class="relative inline-flex h-2.5 w-2.5 rounded-full bg-emerald-500"></span>
-          </span>
-          <span class="font-medium text-slate-300">วันนี้ (<span id="today-date-label">-</span>)</span>
-        </div>
-        <div class="hidden h-4 w-px bg-slate-800 sm:block"></div>
+  <div id="app-shell" class="hidden pb-safe-nav">
+    <!-- Top Header -->
+    <header class="sticky top-0 z-30 border-b border-slate-800/70 bg-[#050811]/85 backdrop-blur-xl">
+      <div class="mx-auto flex max-w-7xl items-center justify-between gap-3 px-3.5 py-3 sm:px-6">
+        <!-- Brand -->
         <div class="flex items-center gap-3">
-          <div class="tabular-nums text-emerald-400">รับ <strong id="today-income">฿0.00</strong></div>
-          <div class="tabular-nums text-rose-400">จ่าย <strong id="today-expense">฿0.00</strong></div>
-        </div>
-        <div class="hidden h-4 w-px bg-slate-800 sm:block"></div>
-        <div class="text-[11px] text-indigo-300 sm:text-xs">
-          00:00 น. ใน <span id="midnight-countdown" class="font-semibold tabular-nums">--:--:--</span>
-        </div>
-      </div>
-    </section>
-
-    <!-- 4 KPI Cards -->
-    <section class="grid grid-cols-2 gap-3 sm:gap-4 xl:grid-cols-4">
-      <!-- Income -->
-      <div class="glass-card relative overflow-hidden rounded-2xl p-4 sm:p-5">
-        <div class="absolute -right-6 -top-6 h-24 w-24 rounded-full bg-emerald-500/10 blur-2xl"></div>
-        <div class="flex items-center justify-between gap-2">
-          <span class="text-[11px] font-medium text-slate-400 sm:text-xs">รายรับรวมเดือนนี้</span>
-          <div class="flex h-8 w-8 shrink-0 items-center justify-center rounded-xl bg-emerald-500/15 text-emerald-400 sm:h-9 sm:w-9">
-            <svg class="h-4 w-4 sm:h-5 sm:w-5" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2">
-              <path stroke-linecap="round" stroke-linejoin="round" d="M7 11l5-5m0 0l5 5m-5-5v12" />
-            </svg>
+          <div class="flex h-9 w-9 shrink-0 items-center justify-center rounded-xl bg-gradient-to-br from-indigo-500 via-violet-500 to-emerald-400 shadow-lg shadow-indigo-500/25 sm:h-10 sm:w-10">
+            <i data-lucide="receipt" class="h-5 w-5 text-white"></i>
+          </div>
+          <div>
+            <h1 class="text-sm font-semibold tracking-tight text-white sm:text-base">SlipPulse</h1>
+            <p class="hidden text-[11px] text-slate-400 sm:block">Personal Finance &amp; Home Loan</p>
           </div>
         </div>
-        <p id="kpi-income" class="mt-2.5 truncate text-lg font-bold tracking-tight text-emerald-400 tabular-nums sm:mt-3 sm:text-2xl xl:text-3xl">฿0.00</p>
-        <p id="kpi-income-sub" class="mt-1 truncate text-[11px] text-slate-400 sm:mt-1.5 sm:text-xs">จากสลิปและรายการที่บันทึก</p>
-      </div>
 
-      <!-- Expense -->
-      <div class="glass-card relative overflow-hidden rounded-2xl p-4 sm:p-5">
-        <div class="absolute -right-6 -top-6 h-24 w-24 rounded-full bg-rose-500/10 blur-2xl"></div>
-        <div class="flex items-center justify-between gap-2">
-          <span class="text-[11px] font-medium text-slate-400 sm:text-xs">รายจ่ายรวมเดือนนี้</span>
-          <div class="flex h-8 w-8 shrink-0 items-center justify-center rounded-xl bg-rose-500/15 text-rose-400 sm:h-9 sm:w-9">
-            <svg class="h-4 w-4 sm:h-5 sm:w-5" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2">
-              <path stroke-linecap="round" stroke-linejoin="round" d="M17 13l-5 5m0 0l-5-5m5 5V6" />
-            </svg>
+        <!-- Desktop Navigation Tabs (Centered) -->
+        <nav class="hidden items-center gap-1 rounded-xl border border-slate-800/80 bg-slate-950/70 p-1 md:flex">
+          <button id="nav-tab-overview" class="inline-flex items-center gap-1.5 rounded-lg bg-indigo-600 px-3.5 py-1.5 text-xs font-medium text-white shadow-sm transition">
+            <i data-lucide="layout-dashboard" class="h-3.5 w-3.5"></i>
+            ภาพรวมการเงิน
+          </button>
+          <button id="nav-tab-homeloan" class="inline-flex items-center gap-1.5 rounded-lg px-3.5 py-1.5 text-xs font-medium text-slate-400 transition hover:bg-slate-800/80 hover:text-white">
+            <i data-lucide="home" class="h-3.5 w-3.5"></i>
+            ภาระหนี้สินค่าบ้าน
+          </button>
+        </nav>
+
+        <!-- Right Controls -->
+        <div class="flex items-center gap-1.5 sm:gap-2">
+          <!-- Status Badges (XL+) -->
+          <div class="hidden items-center gap-1.5 xl:flex">
+            <span id="badge-bot" class="inline-flex items-center gap-1.5 rounded-full border border-slate-800 bg-slate-900/90 px-2.5 py-1 text-[11px] text-slate-300">
+              <span class="h-1.5 w-1.5 rounded-full bg-amber-400"></span>
+              Telegram
+            </span>
+            <span id="badge-gemini" class="inline-flex items-center gap-1.5 rounded-full border border-slate-800 bg-slate-900/90 px-2.5 py-1 text-[11px] text-slate-300">
+              <span class="h-1.5 w-1.5 rounded-full bg-slate-400"></span>
+              Gemini AI
+            </span>
+          </div>
+
+          <!-- Privacy Mode Toggle -->
+          <button id="btn-privacy-toggle" title="ซ่อน/แสดงยอดเงิน" class="inline-flex h-9 w-9 items-center justify-center rounded-xl border border-slate-800 bg-slate-900/80 text-slate-400 transition hover:border-slate-700 hover:bg-slate-800 hover:text-white">
+            <i data-lucide="eye" class="h-4 w-4"></i>
+          </button>
+
+          <!-- Telegram & Backup Modal Button (Desktop) -->
+          <button id="btn-open-bot-modal" class="hidden items-center gap-1.5 rounded-xl border border-slate-800 bg-slate-900/80 px-3 py-2 text-xs font-medium text-slate-200 transition hover:border-sky-500/40 hover:bg-slate-800 md:inline-flex" title="Telegram &amp; สำรองข้อมูล">
+            <i data-lucide="send" class="h-3.5 w-3.5 text-sky-400"></i>
+            <span>Telegram</span>
+          </button>
+
+          <!-- Primary CTA (Desktop) -->
+          <button id="btn-open-tx-modal" class="hidden items-center gap-1.5 rounded-xl bg-indigo-600 px-3.5 py-2 text-xs font-medium text-white shadow-lg shadow-indigo-600/25 transition hover:bg-indigo-500 active:scale-[0.98] md:inline-flex">
+            <i data-lucide="plus" class="h-4 w-4"></i>
+            <span>เพิ่มสลิป / รายการ</span>
+          </button>
+
+          <!-- Lock / Logout -->
+          <button id="btn-logout" title="ล็อกหน้าจอ" class="inline-flex h-9 w-9 items-center justify-center rounded-xl border border-slate-800 bg-slate-900/80 text-slate-400 transition hover:border-rose-500/40 hover:bg-rose-500/10 hover:text-rose-300">
+            <i data-lucide="lock" class="h-4 w-4"></i>
+          </button>
+        </div>
+      </div>
+    </header>
+
+    <!-- ==================== PAGE 1: OVERVIEW ==================== -->
+    <main id="view-overview" class="mx-auto max-w-7xl space-y-5 px-3.5 py-4 sm:space-y-6 sm:px-6 sm:py-6">
+      <!-- Streamlined Period Bar + Today's Live Pulse -->
+      <section class="glass-card flex flex-col justify-between gap-3.5 rounded-2xl p-3.5 sm:p-4 lg:flex-row lg:items-center">
+        <!-- Period Switcher -->
+        <div class="flex flex-col gap-2">
+          <div class="flex flex-wrap items-center gap-2">
+            <!-- Quick Prev / Month Title / Next -->
+            <div class="inline-flex items-center rounded-xl border border-slate-800 bg-slate-950/80 p-0.5">
+              <button id="btn-prev-month" title="รอบเดือนก่อนหน้า" class="flex h-8 w-8 items-center justify-center rounded-lg text-slate-400 transition hover:bg-slate-800 hover:text-white">
+                <i data-lucide="chevron-left" class="h-4 w-4"></i>
+              </button>
+              <button id="btn-reset-today" title="กลับไปรอบปัจจุบัน" class="px-3 text-xs font-semibold text-white transition hover:text-indigo-300 sm:text-sm">
+                <span id="period-display-label">กำลังโหลด...</span>
+              </button>
+              <button id="btn-next-month" title="รอบเดือนถัดไป" class="flex h-8 w-8 items-center justify-center rounded-lg text-slate-400 transition hover:bg-slate-800 hover:text-white">
+                <i data-lucide="chevron-right" class="h-4 w-4"></i>
+              </button>
+            </div>
+
+            <!-- Cycle & Day Selectors -->
+            <select id="filter-cycle" class="rounded-xl border border-indigo-500/35 bg-indigo-950/40 px-2.5 py-2 text-xs font-medium text-indigo-200 focus:border-indigo-400 focus:outline-none">
+              <option value="24">รอบเงินเดือน (24–23)</option>
+              <option value="25">รอบเงินเดือน (25–24)</option>
+              <option value="1">ตามปฏิทิน (1–สิ้นเดือน)</option>
+            </select>
+            <select id="filter-day" class="rounded-xl border border-slate-800 bg-slate-950/80 px-2.5 py-2 text-xs text-slate-200 focus:border-indigo-500 focus:outline-none">
+              <option value="">ทุกวันในรอบ</option>
+            </select>
+          </div>
+          <div id="cycle-range-label" class="flex items-center gap-1.5 text-[11px] text-slate-400 sm:text-xs">
+            <i data-lucide="calendar-range" class="h-3.5 w-3.5 text-indigo-400"></i>
+            <span>กำลังโหลดช่วงรอบบัญชี...</span>
           </div>
         </div>
-        <p id="kpi-expense" class="mt-2.5 truncate text-lg font-bold tracking-tight text-rose-400 tabular-nums sm:mt-3 sm:text-2xl xl:text-3xl">฿0.00</p>
-        <p id="kpi-expense-sub" class="mt-1 truncate text-[11px] text-slate-400 sm:mt-1.5 sm:text-xs">0 รายการในเดือนนี้</p>
-      </div>
 
-      <!-- Net Balance -->
-      <div class="glass-card relative overflow-hidden rounded-2xl p-4 sm:p-5">
-        <div class="absolute -right-6 -top-6 h-24 w-24 rounded-full bg-indigo-500/15 blur-2xl"></div>
-        <div class="flex items-center justify-between gap-2">
-          <span class="text-[11px] font-medium text-slate-400 sm:text-xs">คงเหลือสุทธิ</span>
-          <div class="flex h-8 w-8 shrink-0 items-center justify-center rounded-xl bg-indigo-500/15 text-indigo-400 sm:h-9 sm:w-9">
-            <svg class="h-4 w-4 sm:h-5 sm:w-5" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2">
-              <path stroke-linecap="round" stroke-linejoin="round" d="M12 8c-1.657 0-3 .895-3 2s1.343 2 3 2 3 .895 3 2-1.343 2-3 2m0-8c1.11 0 2.08.402 2.599 1M12 8V7m0 1v8m0 0v1m0-1c-1.11 0-2.08-.402-2.599-1M21 12a9 9 0 11-18 0 9 9 0 0118 0z" />
-            </svg>
+        <!-- Today's Real-time Pulse Strip -->
+        <div class="surface-nested flex flex-wrap items-center justify-between gap-2.5 rounded-xl px-3.5 py-2.5 text-xs sm:justify-start sm:gap-3.5 sm:px-4">
+          <div class="flex items-center gap-2">
+            <span class="relative flex h-2 w-2">
+              <span class="absolute inline-flex h-full w-full animate-ping rounded-full bg-emerald-400 opacity-75"></span>
+              <span class="relative inline-flex h-2 w-2 rounded-full bg-emerald-500"></span>
+            </span>
+            <span class="font-medium text-slate-300">วันนี้ <span id="today-date-label" class="text-slate-400">-</span></span>
+          </div>
+          <div class="hidden h-3.5 w-px bg-slate-800 sm:block"></div>
+          <div class="flex items-center gap-3 font-num">
+            <span class="text-emerald-400">รับ <strong id="today-income" class="money-val">฿0.00</strong></span>
+            <span class="text-rose-400">จ่าย <strong id="today-expense" class="money-val">฿0.00</strong></span>
+          </div>
+          <div class="hidden h-3.5 w-px bg-slate-800 sm:block"></div>
+          <div class="flex items-center gap-1 text-[11px] text-indigo-300">
+            <i data-lucide="clock" class="h-3 w-3"></i>
+            <span>00:00 ใน <strong id="midnight-countdown" class="font-num">--:--:--</strong></span>
           </div>
         </div>
-        <p id="kpi-net" class="mt-2.5 truncate text-lg font-bold tracking-tight text-white tabular-nums sm:mt-3 sm:text-2xl xl:text-3xl">฿0.00</p>
-        <p id="kpi-savings-rate" class="mt-1 truncate text-[11px] text-slate-400 sm:mt-1.5 sm:text-xs">อัตราการออม: -</p>
-      </div>
+      </section>
 
-      <!-- Recurring Bills Due -->
-      <div class="glass-card relative overflow-hidden rounded-2xl p-4 sm:p-5">
-        <div class="absolute -right-6 -top-6 h-24 w-24 rounded-full bg-amber-500/10 blur-2xl"></div>
-        <div class="flex items-center justify-between gap-2">
-          <span class="text-[11px] font-medium text-slate-400 sm:text-xs">บิลประจำเดือนค้างจ่าย</span>
-          <div class="flex h-8 w-8 shrink-0 items-center justify-center rounded-xl bg-amber-500/15 text-amber-400 sm:h-9 sm:w-9">
-            <svg class="h-4 w-4 sm:h-5 sm:w-5" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2">
-              <path stroke-linecap="round" stroke-linejoin="round" d="M15 17h5l-1.405-1.405A2.032 2.032 0 0118 14.158V11a6.002 6.002 0 00-4-5.659V5a2 2 0 10-4 0v.341C7.67 6.165 6 8.388 6 11v3.159c0 .538-.214 1.055-.595 1.436L4 17h5m6 0v1a3 3 0 11-6 0v-1m6 0H9" />
-            </svg>
+      <!-- 4 KPI Cards with Trend vs Previous Cycle -->
+      <section class="grid grid-cols-2 gap-3 sm:gap-4 xl:grid-cols-4">
+        <!-- Income -->
+        <div class="glass-card relative overflow-hidden rounded-2xl p-4 sm:p-5">
+          <div class="absolute -right-6 -top-6 h-24 w-24 rounded-full bg-emerald-500/10 blur-2xl"></div>
+          <div class="flex items-center justify-between gap-2">
+            <span class="text-[11px] font-medium text-slate-400 sm:text-xs">รายรับรวมรอบนี้</span>
+            <div class="flex h-8 w-8 shrink-0 items-center justify-center rounded-xl bg-emerald-500/15 text-emerald-400">
+              <i data-lucide="arrow-down-left" class="h-4 w-4"></i>
+            </div>
+          </div>
+          <p id="kpi-income" class="money-val font-num mt-2.5 truncate text-lg font-bold tracking-tight text-emerald-400 sm:mt-3 sm:text-2xl xl:text-[28px]">฿0.00</p>
+          <div class="mt-1.5 flex items-center justify-between gap-1 text-[11px]">
+            <span id="kpi-income-trend" class="font-num font-medium text-slate-500">-</span>
           </div>
         </div>
-        <p id="kpi-bills-due" class="mt-2.5 truncate text-lg font-bold tracking-tight text-amber-400 tabular-nums sm:mt-3 sm:text-2xl xl:text-3xl">฿0.00</p>
-        <p id="kpi-bills-sub" class="mt-1 truncate text-[11px] text-slate-400 sm:mt-1.5 sm:text-xs">จ่ายแล้ว 0 / 0 รายการ</p>
-      </div>
-    </section>
 
-    <!-- Charts Row -->
-    <section class="grid grid-cols-1 gap-5 sm:gap-6 lg:grid-cols-12">
-      <!-- Main Cashflow Chart -->
-      <div class="glass-card rounded-2xl p-4 sm:p-5 lg:col-span-8">
+        <!-- Expense -->
+        <div class="glass-card relative overflow-hidden rounded-2xl p-4 sm:p-5">
+          <div class="absolute -right-6 -top-6 h-24 w-24 rounded-full bg-rose-500/10 blur-2xl"></div>
+          <div class="flex items-center justify-between gap-2">
+            <span class="text-[11px] font-medium text-slate-400 sm:text-xs">รายจ่ายรวมรอบนี้</span>
+            <div class="flex h-8 w-8 shrink-0 items-center justify-center rounded-xl bg-rose-500/15 text-rose-400">
+              <i data-lucide="arrow-up-right" class="h-4 w-4"></i>
+            </div>
+          </div>
+          <p id="kpi-expense" class="money-val font-num mt-2.5 truncate text-lg font-bold tracking-tight text-rose-400 sm:mt-3 sm:text-2xl xl:text-[28px]">฿0.00</p>
+          <div class="mt-1.5 flex items-center justify-between gap-1 text-[11px]">
+            <span id="kpi-expense-trend" class="font-num font-medium text-slate-500">-</span>
+            <span id="kpi-expense-sub" class="hidden truncate text-slate-500 sm:inline">0 รายการ</span>
+          </div>
+        </div>
+
+        <!-- Net Balance -->
+        <div class="glass-card relative overflow-hidden rounded-2xl p-4 sm:p-5">
+          <div class="absolute -right-6 -top-6 h-24 w-24 rounded-full bg-indigo-500/15 blur-2xl"></div>
+          <div class="flex items-center justify-between gap-2">
+            <span class="text-[11px] font-medium text-slate-400 sm:text-xs">คงเหลือสุทธิ</span>
+            <div class="flex h-8 w-8 shrink-0 items-center justify-center rounded-xl bg-indigo-500/15 text-indigo-400">
+              <i data-lucide="wallet" class="h-4 w-4"></i>
+            </div>
+          </div>
+          <p id="kpi-net" class="money-val font-num mt-2.5 truncate text-lg font-bold tracking-tight text-white sm:mt-3 sm:text-2xl xl:text-[28px]">฿0.00</p>
+          <p id="kpi-savings-rate" class="mt-1.5 truncate text-[11px] text-slate-400">อัตราคงเหลือ: -</p>
+        </div>
+
+        <!-- Recurring Bills Due -->
+        <div class="glass-card relative overflow-hidden rounded-2xl p-4 sm:p-5">
+          <div class="absolute -right-6 -top-6 h-24 w-24 rounded-full bg-amber-500/10 blur-2xl"></div>
+          <div class="flex items-center justify-between gap-2">
+            <span class="text-[11px] font-medium text-slate-400 sm:text-xs">บิลค้างจ่ายเดือนนี้</span>
+            <div class="flex h-8 w-8 shrink-0 items-center justify-center rounded-xl bg-amber-500/15 text-amber-400">
+              <i data-lucide="bell-ring" class="h-4 w-4"></i>
+            </div>
+          </div>
+          <p id="kpi-bills-due" class="money-val font-num mt-2.5 truncate text-lg font-bold tracking-tight text-amber-400 sm:mt-3 sm:text-2xl xl:text-[28px]">฿0.00</p>
+          <p id="kpi-bills-sub" class="mt-1.5 truncate text-[11px] text-slate-400">จ่ายแล้ว 0 / 0 รายการ</p>
+        </div>
+      </section>
+
+      <!-- Compact Home Loan Quick Strip (links cleanly to Tab 2) -->
+      <section class="glass-card flex flex-col justify-between gap-3 rounded-2xl px-4 py-3.5 sm:flex-row sm:items-center sm:px-5">
+        <div class="flex items-center gap-3">
+          <div class="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl bg-cyan-500/15 text-cyan-400">
+            <i data-lucide="home" class="h-5 w-5"></i>
+          </div>
+          <div>
+            <div class="flex flex-wrap items-center gap-2">
+              <h2 class="text-xs font-semibold text-white sm:text-sm">ค่าบ้าน ธอส (GHB)</h2>
+              <span id="home-strip-status" class="rounded-full bg-amber-500/15 px-2 py-0.5 text-[10px] font-medium text-amber-300">กำลังตรวจสอบ...</span>
+            </div>
+            <p class="mt-0.5 text-[11px] text-slate-400 sm:text-xs">
+              ยอดทบสะสม: <strong id="home-strip-extra" class="money-val font-num text-cyan-400">+฿0.00</strong>
+              <span class="mx-1.5 text-slate-700">•</span>
+              หนี้คงเหลือ: <strong id="home-strip-balance" class="money-val font-num text-slate-200">฿0.00</strong>
+            </p>
+          </div>
+        </div>
+        <button id="btn-goto-homeloan" class="inline-flex items-center justify-center gap-1.5 rounded-xl border border-cyan-500/30 bg-cyan-500/10 px-3.5 py-2 text-xs font-medium text-cyan-300 transition hover:bg-cyan-500/20">
+          <span>ดูภาระหนี้สิน &amp; จำลองโปะบ้าน</span>
+          <i data-lucide="arrow-right" class="h-3.5 w-3.5"></i>
+        </button>
+      </section>
+
+      <!-- Charts Row -->
+      <section class="grid grid-cols-1 gap-5 lg:grid-cols-12">
+        <!-- Main Cashflow Chart -->
+        <div class="glass-card rounded-2xl p-4 sm:p-5 lg:col-span-8">
+          <div class="mb-4 flex flex-wrap items-center justify-between gap-3">
+            <div>
+              <h2 class="text-sm font-semibold text-white sm:text-base">กระแสเงินสดรายรับ-รายจ่าย</h2>
+              <p id="chart-subtitle" class="text-xs text-slate-400">เปรียบเทียบรายรับและรายจ่ายรายวัน</p>
+            </div>
+            <div class="inline-flex rounded-xl border border-slate-800 bg-slate-950/90 p-1 text-xs">
+              <button id="btn-chart-daily" class="rounded-lg bg-indigo-600 px-3 py-1.5 font-medium text-white transition">
+                รายวัน (รอบนี้)
+              </button>
+              <button id="btn-chart-yearly" class="rounded-lg px-3 py-1.5 font-medium text-slate-400 transition hover:text-white">
+                รายเดือน (ทั้งปี)
+              </button>
+            </div>
+          </div>
+          <div class="relative h-60 w-full sm:h-72">
+            <canvas id="cashflowChart"></canvas>
+          </div>
+        </div>
+
+        <!-- Expense Category Breakdown -->
+        <div class="glass-card flex flex-col rounded-2xl p-4 sm:p-5 lg:col-span-4">
+          <div class="mb-3">
+            <h2 class="text-sm font-semibold text-white sm:text-base">สัดส่วนรายจ่ายตามหมวดหมู่</h2>
+            <p class="text-xs text-slate-400">จำแนกอัตโนมัติจากสลิปและ Statement</p>
+          </div>
+          <div class="relative mx-auto h-48 w-48">
+            <canvas id="categoryChart"></canvas>
+            <div class="pointer-events-none absolute inset-0 flex flex-col items-center justify-center text-center">
+              <span class="text-[10px] uppercase tracking-wider text-slate-400">รายจ่ายรวม</span>
+              <span id="doughnut-center-total" class="money-val font-num mt-0.5 text-sm font-bold text-white">฿0</span>
+            </div>
+          </div>
+          <div id="category-legend" class="mt-4 max-h-48 flex-1 space-y-1.5 overflow-y-auto pr-1 text-xs">
+          </div>
+        </div>
+      </section>
+
+      <!-- Monthly Recurring Bills -->
+      <section class="glass-card rounded-2xl p-4 sm:p-5">
         <div class="mb-4 flex flex-wrap items-center justify-between gap-3">
-          <div>
-            <h2 class="text-sm font-semibold text-white sm:text-base">กราฟสรุปรายรับ-รายจ่าย</h2>
-            <p id="chart-subtitle" class="text-xs text-slate-400">เปรียบเทียบรายรับและรายจ่ายรายวัน</p>
-          </div>
-          <div class="inline-flex rounded-xl border border-slate-800 bg-slate-950 p-1 text-xs">
-            <button id="btn-chart-daily" class="rounded-lg bg-indigo-600 px-3 py-1.5 font-medium text-white transition">
-              รายวัน (เดือนนี้)
-            </button>
-            <button id="btn-chart-yearly" class="rounded-lg px-3 py-1.5 font-medium text-slate-400 transition hover:text-white">
-              รายเดือน (ทั้งปี)
-            </button>
-          </div>
-        </div>
-        <div class="relative h-60 w-full sm:h-72">
-          <canvas id="cashflowChart"></canvas>
-        </div>
-      </div>
-
-      <!-- Expense Category Breakdown -->
-      <div class="glass-card flex flex-col rounded-2xl p-4 sm:p-5 lg:col-span-4">
-        <div class="mb-4">
-          <h2 class="text-sm font-semibold text-white sm:text-base">สัดส่วนรายจ่ายตามหมวดหมู่</h2>
-          <p class="text-xs text-slate-400">จำแนกอัตโนมัติจากสลิป</p>
-        </div>
-        <div class="relative mx-auto h-44 w-44 sm:h-48 sm:w-48">
-          <canvas id="categoryChart"></canvas>
-        </div>
-        <div id="category-legend" class="mt-4 flex-1 space-y-2 overflow-y-auto text-xs">
-        </div>
-      </div>
-    </section>
-
-    <!-- GHB Home Loan & Extra Principal Tracker -->
-    <section class="glass-card relative overflow-hidden rounded-2xl p-4 sm:p-5">
-      <div class="absolute -right-10 -top-10 h-32 w-32 rounded-full bg-cyan-500/10 blur-3xl"></div>
-      <div class="mb-4 flex flex-wrap items-center justify-between gap-3">
-        <div>
-          <h2 class="flex items-center gap-2 text-sm font-semibold text-white sm:text-base">
-            <span class="inline-flex h-6 w-6 items-center justify-center rounded-lg bg-cyan-500/15 text-cyan-400">🏠</span>
-            สรุปค่าบ้าน ธอส (GHB) & ยอดทบสะสม
-          </h2>
-          <p class="text-xs text-slate-400">โอนไป ธอส (GHB) เมื่อไหร่ ระบบหักค่าบ้านอัตโนมัติและคำนวณส่วนต่างที่ทบจากฐาน <strong id="home-base-label" class="text-cyan-300">฿9,700.00</strong></p>
-        </div>
-        <button id="btn-edit-home-base" class="rounded-xl border border-slate-700/80 bg-slate-900/80 px-3 py-1.5 text-xs text-slate-300 transition hover:border-cyan-500/40 hover:text-white">
-          ⚙️ แก้ค่างวดปกติ
-        </button>
-      </div>
-
-      <div class="grid grid-cols-2 gap-3 lg:grid-cols-4">
-        <div class="rounded-xl border border-slate-800/80 bg-slate-950/60 p-3.5">
-          <p class="text-[11px] text-slate-400">สถานะรอบเดือนนี้</p>
-          <p id="home-cycle-paid" class="mt-1.5 text-lg font-bold text-white tabular-nums sm:text-xl">-</p>
-          <p id="home-cycle-extra" class="mt-0.5 text-[11px] text-slate-400">-</p>
-        </div>
-        <div class="rounded-xl border border-cyan-500/25 bg-cyan-950/20 p-3.5">
-          <p class="text-[11px] text-cyan-300">ยอดทบสะสมทั้งหมด</p>
-          <p id="home-total-extra" class="mt-1.5 text-lg font-bold text-cyan-400 tabular-nums sm:text-xl">+฿0.00</p>
-          <p id="home-payment-count" class="mt-0.5 text-[11px] text-slate-400">0 งวด</p>
-        </div>
-        <div class="rounded-xl border border-slate-800/80 bg-slate-950/60 p-3.5">
-          <p class="text-[11px] text-slate-400">จ่ายค่าบ้านสะสมทั้งหมด</p>
-          <p id="home-total-paid" class="mt-1.5 text-lg font-bold text-slate-100 tabular-nums sm:text-xl">฿0.00</p>
-          <p class="mt-0.5 text-[11px] text-slate-400">รวมทุกงวดที่โอน ธอส</p>
-        </div>
-        <div class="rounded-xl border border-slate-800/80 bg-slate-950/60 p-3.5">
-          <p class="text-[11px] text-slate-400">ประวัติงวดล่าสุด</p>
-          <div id="home-recent-list" class="mt-1.5 space-y-1 text-[11px] text-slate-300 tabular-nums">
-            <span class="text-slate-500">ยังไม่มีรายการ</span>
-          </div>
-        </div>
-      </div>
-    </section>
-
-    <!-- Monthly Recurring Bills & Due Date Reminders -->
-    <section class="glass-card rounded-2xl p-4 sm:p-5">
-      <div class="mb-4 flex flex-wrap items-center justify-between gap-3">
-        <div>
-          <h2 class="flex items-center gap-2 text-sm font-semibold text-white sm:text-base">
-            <span class="inline-flex h-6 w-6 items-center justify-center rounded-lg bg-amber-500/15 text-amber-400">⏰</span>
-            ค่าใช้จ่ายประจำเดือน & แจ้งเตือนวันครบกำหนด
-          </h2>
-          <p class="text-xs text-slate-400">กำหนดบิลที่ต้องจ่ายในแต่ละเดือนและวันที่ครบกำหนด ระบบจะแจ้งเตือนเข้า Telegram ให้อัตโนมัติ</p>
-        </div>
-        <div class="flex w-full items-center gap-2 sm:w-auto">
-          <button id="btn-test-bill-notify" class="flex-1 rounded-xl border border-amber-500/30 bg-amber-500/10 px-3 py-2 text-xs font-medium text-amber-300 transition hover:bg-amber-500/20 sm:flex-none">
-            ส่งเตือนบิล Telegram
-          </button>
-          <button id="btn-open-bill-modal" class="flex-1 inline-flex items-center justify-center gap-1.5 rounded-xl bg-slate-800 px-3.5 py-2 text-xs font-medium text-white transition hover:bg-slate-700 sm:flex-none">
-            + เพิ่มบิลประจำเดือน
-          </button>
-        </div>
-      </div>
-
-      <div id="bills-grid" class="grid grid-cols-1 gap-3 md:grid-cols-2 xl:grid-cols-3">
-      </div>
-    </section>
-
-    <!-- Transactions & Slips Table -->
-    <section class="glass-card rounded-2xl p-4 sm:p-5">
-      <div class="mb-4 flex flex-col justify-between gap-3 sm:flex-row sm:flex-wrap sm:items-center">
-        <div>
-          <h2 class="text-sm font-semibold text-white sm:text-base">รายการสลิปและธุรกรรมทั้งหมด</h2>
-          <p id="tx-count-label" class="text-xs text-slate-400">แสดง 0 รายการ</p>
-        </div>
-        <div class="flex flex-col gap-2 sm:flex-row sm:flex-wrap sm:items-center">
-          <div class="grid grid-cols-3 rounded-xl border border-slate-800 bg-slate-950 p-1 text-xs sm:inline-flex">
-            <button data-type="" class="tx-type-btn rounded-lg bg-slate-800 px-3 py-1.5 font-medium text-white">ทั้งหมด</button>
-            <button data-type="income" class="tx-type-btn rounded-lg px-3 py-1.5 font-medium text-slate-400 hover:text-emerald-400">รายรับ</button>
-            <button data-type="expense" class="tx-type-btn rounded-lg px-3 py-1.5 font-medium text-slate-400 hover:text-rose-400">รายจ่าย</button>
-          </div>
-          <input
-            id="tx-search"
-            type="text"
-            placeholder="ค้นหารายการ, ธนาคาร, หมวดหมู่..."
-            class="w-full rounded-xl border border-slate-800 bg-slate-950 px-3 py-2 text-xs text-slate-100 placeholder-slate-500 focus:border-indigo-500 focus:outline-none sm:w-56"
-          />
-        </div>
-      </div>
-
-      <!-- Mobile Card View (< md) -->
-      <div id="tx-mobile-list" class="space-y-2.5 md:hidden">
-      </div>
-
-      <!-- Desktop Table View (>= md) -->
-      <div class="hidden overflow-x-auto md:block">
-        <table class="w-full min-w-[700px] text-left text-sm">
-          <thead>
-            <tr class="border-b border-slate-800/80 text-xs font-medium uppercase tracking-wider text-slate-400">
-              <th class="pb-3 pl-2">วัน / เวลา</th>
-              <th class="pb-3">รายการ / ธนาคาร</th>
-              <th class="pb-3">หมวดหมู่</th>
-              <th class="pb-3">แหล่งที่มา</th>
-              <th class="pb-3 text-center">สลิป</th>
-              <th class="pb-3 text-right">จำนวนเงิน</th>
-              <th class="pb-3 pr-2 text-right">จัดการ</th>
-            </tr>
-          </thead>
-          <tbody id="tx-tbody" class="divide-y divide-slate-800/60">
-          </tbody>
-        </table>
-      </div>
-    </section>
-  </main>
-
-  <!-- Dedicated Page 2: Home Loan & Mortgage Debt -->
-  <main id="view-homeloan" class="mx-auto hidden max-w-7xl space-y-5 px-3 py-4 sm:space-y-6 sm:px-6 sm:py-6">
-    <!-- Top Banner -->
-    <section class="glass-card relative overflow-hidden rounded-2xl p-5">
-      <div class="absolute -right-12 -top-12 h-40 w-40 rounded-full bg-cyan-500/15 blur-3xl"></div>
-      <div class="flex flex-wrap items-center justify-between gap-3">
-        <div>
-          <h2 class="flex items-center gap-2 text-lg font-semibold text-white sm:text-xl">
-            <span class="inline-flex h-8 w-8 items-center justify-center rounded-xl bg-cyan-500/15 text-cyan-400">🏠</span>
-            ภาระหนี้สินค่าบ้าน — <span id="hl-bank-name" class="text-cyan-300">ธนาคารอาคารสงเคราะห์ (ธอส)</span>
-          </h2>
-          <p id="hl-contract-sub" class="mt-1 text-xs text-slate-400">ติดตามยอดหนี้คงเหลือ ความคืบหน้าการผ่อน ยอดโปะสะสม และจำลองลดดอกเบี้ย</p>
-        </div>
-        <button id="btn-open-hl-modal" class="inline-flex items-center gap-1.5 rounded-xl bg-cyan-600 px-3.5 py-2 text-xs font-medium text-white shadow-lg shadow-cyan-600/20 transition hover:bg-cyan-500 sm:text-sm">
-          ⚙️ ตั้งค่าสัญญาเงินกู้
-        </button>
-      </div>
-
-      <!-- Progress Bar -->
-      <div class="mt-5">
-        <div class="mb-1.5 flex items-center justify-between text-xs">
-          <span class="text-slate-400">ความคืบหน้าการตัดเงินต้น</span>
-          <span id="hl-progress-pct" class="font-semibold text-cyan-300 tabular-nums">0%</span>
-        </div>
-        <div class="h-3 w-full overflow-hidden rounded-full bg-slate-900">
-          <div id="hl-progress-bar" class="h-full rounded-full bg-gradient-to-r from-indigo-500 via-cyan-400 to-emerald-400 transition-all duration-500" style="width: 0%"></div>
-        </div>
-        <div class="mt-1.5 flex justify-between text-[11px] text-slate-400 tabular-nums">
-          <span>ผ่อนเงินต้นไปแล้ว: <strong id="hl-paid-principal" class="text-emerald-400">฿0.00</strong></span>
-          <span>วงเงินกู้เริ่มต้น: <strong id="hl-original-principal" class="text-slate-200">฿0.00</strong></span>
-        </div>
-      </div>
-    </section>
-
-    <!-- 4 Mortgage KPIs -->
-    <section class="grid grid-cols-2 gap-3 sm:gap-4 xl:grid-cols-4">
-      <div class="glass-card rounded-2xl p-4 sm:p-5">
-        <span class="text-[11px] text-slate-400 sm:text-xs">ยอดหนี้คงเหลือปัจจุบัน</span>
-        <p id="hl-current-balance" class="mt-2 truncate text-lg font-bold text-rose-400 tabular-nums sm:text-2xl xl:text-3xl">฿0.00</p>
-        <p id="hl-term-info" class="mt-1 text-[11px] text-slate-400">สัญญากู้ 30 ปี</p>
-      </div>
-      <div class="glass-card rounded-2xl p-4 sm:p-5">
-        <span class="text-[11px] text-slate-400 sm:text-xs">ค่างวดปกติ / เดือน</span>
-        <p id="hl-monthly-base" class="mt-2 truncate text-lg font-bold text-white tabular-nums sm:text-2xl xl:text-3xl">฿9,700.00</p>
-        <p id="hl-rate-info" class="mt-1 text-[11px] text-indigo-300">ดอกเบี้ย: รอระบุจากสัญญา</p>
-      </div>
-      <div class="glass-card rounded-2xl p-4 sm:p-5">
-        <span class="text-[11px] text-cyan-300 sm:text-xs">ยอดทบ/โปะสะสมทั้งหมด</span>
-        <p id="hl-extra-total" class="mt-2 truncate text-lg font-bold text-cyan-400 tabular-nums sm:text-2xl xl:text-3xl">+฿0.00</p>
-        <p id="hl-extra-count" class="mt-1 text-[11px] text-slate-400">จาก 0 งวดที่โอน ธอส</p>
-      </div>
-      <div class="glass-card rounded-2xl p-4 sm:p-5">
-        <span class="text-[11px] text-slate-400 sm:text-xs">ครบกำหนดรีไฟแนนซ์</span>
-        <p id="hl-refinance-date" class="mt-2 truncate text-lg font-bold text-amber-400 tabular-nums sm:text-2xl">-</p>
-        <p class="mt-1 text-[11px] text-slate-400">ครบทุก 3 ปีเพื่อขอลดดอกเบี้ย</p>
-      </div>
-    </section>
-
-    <!-- Interest Rate & Installment Tiers -->
-    <section class="glass-card rounded-2xl p-4 sm:p-5">
-      <div class="mb-3 flex flex-wrap items-center justify-between gap-2">
-        <div>
-          <h3 class="text-sm font-semibold text-white sm:text-base">📈 ขั้นบันไดดอกเบี้ย & ค่างวดตามสัญญา (MRR 6.145% • EIR 4.73%)</h3>
-          <p class="text-xs text-slate-400">ครบ 3 ปี รีไฟแนนซ์ได้ตั้งแต่ <strong>ก.ค. 2572 (2029)</strong> โดยไม่เสียค่าปรับ 3% • ประกันอัคคีภัย ฿1,377.25/ปี</p>
-        </div>
-      </div>
-      <div class="grid grid-cols-1 gap-2.5 sm:grid-cols-2 lg:grid-cols-4 text-xs">
-        <div class="rounded-xl border border-emerald-500/40 bg-emerald-950/20 p-3.5">
-          <div class="flex items-center justify-between">
-            <span class="font-semibold text-emerald-300">งวด 1–24 (ปี 1–2)</span>
-            <span class="rounded-full bg-emerald-500/20 px-2 py-0.5 text-[10px] font-medium text-emerald-300">ปัจจุบัน</span>
-          </div>
-          <p class="mt-2 text-lg font-bold text-white tabular-nums">3.00% <span class="text-xs font-normal text-slate-400">คงที่</span></p>
-          <p class="mt-0.5 text-slate-300">ค่างวด <strong>฿9,700</strong> / เดือน</p>
-          <p class="mt-0.5 text-[11px] text-slate-400">ก.ค. 2569 – มิ.ย. 2571</p>
-        </div>
-        <div class="rounded-xl border border-slate-800 bg-slate-950/60 p-3.5">
-          <div class="flex items-center justify-between">
-            <span class="font-semibold text-slate-200">งวด 25–48 (ปี 3–4)</span>
-            <span class="rounded-full bg-amber-500/15 px-2 py-0.5 text-[10px] text-amber-300">รีไฟแนนซ์งวด 36</span>
-          </div>
-          <p class="mt-2 text-lg font-bold text-white tabular-nums">4.14% <span class="text-xs font-normal text-slate-400">MRR-2.00</span></p>
-          <p class="mt-0.5 text-slate-300">ค่างวด <strong>฿11,800</strong> / เดือน</p>
-          <p class="mt-0.5 text-[11px] text-slate-400">ก.ค. 2571 – มิ.ย. 2573</p>
-        </div>
-        <div class="rounded-xl border border-slate-800 bg-slate-950/60 p-3.5">
-          <span class="font-semibold text-slate-200">งวด 49–72 (ปี 5–6)</span>
-          <p class="mt-2 text-lg font-bold text-white tabular-nums">4.64% <span class="text-xs font-normal text-slate-400">MRR-1.50</span></p>
-          <p class="mt-0.5 text-slate-300">ค่างวด <strong>฿13,400</strong> / เดือน</p>
-          <p class="mt-0.5 text-[11px] text-slate-400">ก.ค. 2573 – มิ.ย. 2575</p>
-        </div>
-        <div class="rounded-xl border border-slate-800 bg-slate-950/60 p-3.5">
-          <span class="font-semibold text-slate-200">งวด 73+ (ปี 7 เป็นต้นไป)</span>
-          <p class="mt-2 text-lg font-bold text-white tabular-nums">5.39% <span class="text-xs font-normal text-slate-400">MRR-0.75</span></p>
-          <p class="mt-0.5 text-slate-300">ค่างวด <strong>฿14,700</strong> / เดือน</p>
-          <p class="mt-0.5 text-[11px] text-slate-400">ก.ค. 2575 – ก.ย. 2598 (351 งวด)</p>
-        </div>
-      </div>
-    </section>
-
-    <!-- Extra Payment Simulator + History -->
-    <section class="grid grid-cols-1 gap-5 lg:grid-cols-12">
-      <!-- Simulator -->
-      <div class="glass-card rounded-2xl p-5 lg:col-span-5">
-        <h3 class="text-sm font-semibold text-white sm:text-base">🧮 จำลองการโปะบ้านเพิ่มต่อเดือน</h3>
-        <p class="mt-0.5 text-xs text-slate-400">ลองเลื่อนดูว่าถ้าโปะเพิ่มจากค่างวดปกติทุกเดือน จะหมดหนี้เร็วขึ้นกี่ปี</p>
-
-        <div class="mt-4 space-y-4">
-          <div>
-            <div class="mb-1.5 flex items-center justify-between text-xs">
-              <span class="text-slate-300">โปะเพิ่มต่อเดือน:</span>
-              <strong id="sim-extra-label" class="text-base text-cyan-400 tabular-nums">+฿1,000</strong>
+          <div class="flex items-center gap-2.5">
+            <div class="flex h-8 w-8 items-center justify-center rounded-xl bg-amber-500/15 text-amber-400">
+              <i data-lucide="calendar-clock" class="h-4 w-4"></i>
             </div>
-            <input id="sim-extra-slider" type="range" min="0" max="15000" step="500" value="1000" class="w-full accent-cyan-400" />
-            <div class="mt-1 flex justify-between text-[10px] text-slate-500">
-              <span>฿0</span><span>+฿5,000</span><span>+฿10,000</span><span>+฿15,000</span>
+            <div>
+              <h2 class="text-sm font-semibold text-white sm:text-base">ค่าใช้จ่ายประจำเดือน &amp; แจ้งเตือนครบกำหนด</h2>
+              <p class="text-xs text-slate-400">แจ้งเตือนอัตโนมัติเข้า Telegram เวลา 09:00 น. ก่อนถึงกำหนด</p>
             </div>
           </div>
-
-          <div id="sim-result-box" class="space-y-2 rounded-xl border border-slate-800 bg-slate-950/70 p-4 text-xs">
-            <p class="text-slate-400">กรุณาระบุ <strong>ยอดหนี้คงเหลือ</strong> และ <strong>อัตราดอกเบี้ย</strong> ในปุ่ม "⚙️ ตั้งค่าสัญญาเงินกู้" (หรือส่งไฟล์ PDF สัญญาให้ช่วยนำเข้า) เพื่อคำนวณจำลองการโปะครับ</p>
+          <div class="flex w-full items-center gap-2 sm:w-auto">
+            <button id="btn-test-bill-notify" class="flex-1 inline-flex items-center justify-center gap-1.5 rounded-xl border border-amber-500/30 bg-amber-500/10 px-3 py-2 text-xs font-medium text-amber-300 transition hover:bg-amber-500/20 sm:flex-none">
+              <i data-lucide="send" class="h-3.5 w-3.5"></i>
+              ส่งเตือนบิล
+            </button>
+            <button id="btn-open-bill-modal" class="flex-1 inline-flex items-center justify-center gap-1.5 rounded-xl bg-slate-800 px-3.5 py-2 text-xs font-medium text-white transition hover:bg-slate-700 sm:flex-none">
+              <i data-lucide="plus" class="h-3.5 w-3.5"></i>
+              เพิ่มบิลประจำเดือน
+            </button>
           </div>
         </div>
-      </div>
+        <div id="bills-grid" class="grid grid-cols-1 gap-3 md:grid-cols-2 xl:grid-cols-3">
+        </div>
+      </section>
 
-      <!-- Full Payment History -->
-      <div class="glass-card rounded-2xl p-5 lg:col-span-7">
-        <div class="mb-3 flex items-center justify-between">
-          <div>
-            <h3 class="text-sm font-semibold text-white sm:text-base">📜 ประวัติการโอนชำระค่าบ้าน ธอส</h3>
-            <p class="text-xs text-slate-400">อัปเดตอัตโนมัติทุกครั้งที่ส่งสลิป ธอส เข้า Telegram</p>
+      <!-- Transactions & Slips List (Date-Grouped + Paginated) -->
+      <section class="glass-card rounded-2xl p-4 sm:p-5">
+        <div class="mb-4 flex flex-col justify-between gap-3 sm:flex-row sm:flex-wrap sm:items-center">
+          <div class="flex items-center gap-2.5">
+            <div class="flex h-8 w-8 items-center justify-center rounded-xl bg-indigo-500/15 text-indigo-400">
+              <i data-lucide="list-ordered" class="h-4 w-4"></i>
+            </div>
+            <div>
+              <h2 class="text-sm font-semibold text-white sm:text-base">รายการสลิปและธุรกรรม</h2>
+              <p id="tx-count-label" class="text-xs text-slate-400">แสดง 0 รายการ</p>
+            </div>
           </div>
-          <span id="hl-history-total" class="rounded-full bg-slate-800 px-3 py-1 text-xs font-medium text-slate-200 tabular-nums">รวม ฿0.00</span>
+          <div class="flex flex-col gap-2 sm:flex-row sm:items-center">
+            <div class="grid grid-cols-3 rounded-xl border border-slate-800 bg-slate-950/90 p-1 text-xs sm:inline-flex">
+              <button data-type="" class="tx-type-btn rounded-lg bg-slate-800 px-3 py-1.5 font-medium text-white">ทั้งหมด</button>
+              <button data-type="income" class="tx-type-btn rounded-lg px-3 py-1.5 font-medium text-slate-400 hover:text-emerald-400">รายรับ</button>
+              <button data-type="expense" class="tx-type-btn rounded-lg px-3 py-1.5 font-medium text-slate-400 hover:text-rose-400">รายจ่าย</button>
+            </div>
+            <div class="relative">
+              <i data-lucide="search" class="pointer-events-none absolute left-3 top-1/2 h-3.5 w-3.5 -translate-y-1/2 text-slate-500"></i>
+              <input
+                id="tx-search"
+                type="text"
+                placeholder="ค้นหารายการ, ธนาคาร, หมวดหมู่..."
+                class="w-full rounded-xl border border-slate-800 bg-slate-950/90 py-2 pl-8 pr-3 text-xs text-slate-100 placeholder-slate-500 focus:border-indigo-500 focus:outline-none sm:w-56"
+              />
+            </div>
+          </div>
+        </div>
+
+        <!-- Date-Grouped Transactions Container (works cleanly on Mobile & Desktop) -->
+        <div id="tx-grouped-list" class="space-y-4">
+        </div>
+
+        <!-- Pagination Load More -->
+        <div id="tx-load-more-wrap" class="mt-4 hidden text-center">
+          <button id="btn-tx-load-more" class="inline-flex items-center gap-1.5 rounded-xl border border-slate-700/80 bg-slate-900/80 px-5 py-2 text-xs font-medium text-slate-200 transition hover:border-indigo-500/50 hover:bg-slate-800">
+            <i data-lucide="chevron-down" class="h-4 w-4"></i>
+            <span id="btn-tx-load-more-text">แสดงเพิ่มอีก 20 รายการ</span>
+          </button>
+        </div>
+      </section>
+    </main>
+
+    <!-- ==================== PAGE 2: HOME LOAN DEBT ==================== -->
+    <main id="view-homeloan" class="mx-auto hidden max-w-7xl space-y-5 px-3.5 py-4 sm:space-y-6 sm:px-6 sm:py-6">
+      <!-- Hero Progress Card -->
+      <section class="glass-card relative overflow-hidden rounded-2xl p-5">
+        <div class="absolute -right-12 -top-12 h-44 w-44 rounded-full bg-cyan-500/15 blur-3xl"></div>
+        <div class="flex flex-wrap items-start justify-between gap-3">
+          <div class="flex items-start gap-3">
+            <div class="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl bg-cyan-500/15 text-cyan-400">
+              <i data-lucide="building-2" class="h-5 w-5"></i>
+            </div>
+            <div>
+              <h2 class="text-base font-semibold text-white sm:text-lg">
+                ภาระหนี้สินค่าบ้าน — <span id="hl-bank-name" class="text-cyan-300">ธนาคารอาคารสงเคราะห์ (ธอส)</span>
+              </h2>
+              <p id="hl-contract-sub" class="mt-0.5 text-xs text-slate-400">ติดตามยอดหนี้คงเหลือ ความคืบหน้าการผ่อน ยอดโปะสะสม และจำลองลดดอกเบี้ย</p>
+            </div>
+          </div>
+          <button id="btn-open-hl-modal" class="inline-flex items-center gap-1.5 rounded-xl bg-cyan-600 px-3.5 py-2 text-xs font-medium text-white shadow-lg shadow-cyan-600/20 transition hover:bg-cyan-500">
+            <i data-lucide="settings-2" class="h-3.5 w-3.5"></i>
+            ตั้งค่าสัญญาเงินกู้
+          </button>
+        </div>
+
+        <!-- Principal Progress Bar -->
+        <div class="mt-5">
+          <div class="mb-1.5 flex items-center justify-between text-xs">
+            <span class="text-slate-400">ความคืบหน้าการตัดเงินต้น</span>
+            <span id="hl-progress-pct" class="font-num font-semibold text-cyan-300">0%</span>
+          </div>
+          <div class="h-2.5 w-full overflow-hidden rounded-full bg-slate-900/90">
+            <div id="hl-progress-bar" class="h-full rounded-full bg-gradient-to-r from-indigo-500 via-cyan-400 to-emerald-400 transition-all duration-500" style="width: 0%"></div>
+          </div>
+          <div class="mt-2 flex flex-wrap justify-between gap-2 text-[11px] text-slate-400 font-num">
+            <span>ผ่อนเงินต้นไปแล้ว: <strong id="hl-paid-principal" class="money-val text-emerald-400">฿0.00</strong></span>
+            <span>วงเงินกู้เริ่มต้น: <strong id="hl-original-principal" class="money-val text-slate-200">฿0.00</strong></span>
+          </div>
+        </div>
+      </section>
+
+      <!-- 4 Mortgage KPIs -->
+      <section class="grid grid-cols-2 gap-3 sm:gap-4 xl:grid-cols-4">
+        <div class="glass-card rounded-2xl p-4 sm:p-5">
+          <span class="text-[11px] text-slate-400 sm:text-xs">ยอดหนี้คงเหลือปัจจุบัน</span>
+          <p id="hl-current-balance" class="money-val font-num mt-2 truncate text-lg font-bold text-rose-400 sm:text-2xl xl:text-[28px]">฿0.00</p>
+          <p id="hl-term-info" class="mt-1 text-[11px] text-slate-400">สัญญากู้ 40 ปี</p>
+        </div>
+        <div class="glass-card rounded-2xl p-4 sm:p-5">
+          <span class="text-[11px] text-slate-400 sm:text-xs">ค่างวดปกติ / เดือน</span>
+          <p id="hl-monthly-base" class="money-val font-num mt-2 truncate text-lg font-bold text-white sm:text-2xl xl:text-[28px]">฿9,700.00</p>
+          <p id="hl-rate-info" class="mt-1 text-[11px] text-indigo-300">ดอกเบี้ย: 3.00% ต่อปี</p>
+        </div>
+        <div class="glass-card rounded-2xl p-4 sm:p-5">
+          <span class="text-[11px] text-cyan-300 sm:text-xs">ยอดทบ/โปะสะสมทั้งหมด</span>
+          <p id="hl-extra-total" class="money-val font-num mt-2 truncate text-lg font-bold text-cyan-400 sm:text-2xl xl:text-[28px]">+฿0.00</p>
+          <p id="hl-extra-count" class="mt-1 text-[11px] text-slate-400">จาก 0 งวดที่โอน ธอส</p>
+        </div>
+        <div class="glass-card rounded-2xl p-4 sm:p-5">
+          <span class="text-[11px] text-slate-400 sm:text-xs">ครบกำหนดรีไฟแนนซ์</span>
+          <p id="hl-refinance-date" class="font-num mt-2 truncate text-lg font-bold text-amber-400 sm:text-2xl">-</p>
+          <p class="mt-1 text-[11px] text-slate-400">ครบ 3 ปีไม่เสียค่าปรับ 3%</p>
+        </div>
+      </section>
+
+      <!-- Interest Rate & Installment Tiers -->
+      <section class="glass-card rounded-2xl p-4 sm:p-5">
+        <div class="mb-3 flex flex-wrap items-center justify-between gap-2">
+          <div>
+            <h3 class="flex items-center gap-2 text-sm font-semibold text-white sm:text-base">
+              <i data-lucide="trending-up" class="h-4 w-4 text-emerald-400"></i>
+              ขั้นบันไดดอกเบี้ย &amp; ค่างวดตามสัญญา (MRR 6.145% • EIR 4.73%)
+            </h3>
+            <p class="mt-0.5 text-xs text-slate-400">ประกันอัคคีภัย ฿1,377.25/ปี • วางแผนรีไฟแนนซ์ได้ตั้งแต่ <strong>ก.ค. 2572 (2029)</strong></p>
+          </div>
+        </div>
+        <div class="grid grid-cols-2 gap-2.5 lg:grid-cols-4 text-xs">
+          <div class="rounded-xl border border-emerald-500/40 bg-emerald-950/20 p-3.5">
+            <div class="flex items-center justify-between gap-1">
+              <span class="font-semibold text-emerald-300">งวด 1–24</span>
+              <span class="rounded-full bg-emerald-500/20 px-2 py-0.5 text-[10px] font-medium text-emerald-300">ปัจจุบัน</span>
+            </div>
+            <p class="font-num mt-2 text-lg font-bold text-white">3.00% <span class="text-[11px] font-normal text-slate-400">คงที่</span></p>
+            <p class="mt-0.5 text-slate-300">ค่างวด <strong class="font-num">฿9,700</strong>/ด.</p>
+            <p class="mt-0.5 text-[11px] text-slate-400">ก.ค. 69 – มิ.ย. 71</p>
+          </div>
+          <div class="surface-nested rounded-xl p-3.5">
+            <div class="flex items-center justify-between gap-1">
+              <span class="font-semibold text-slate-200">งวด 25–48</span>
+              <span class="rounded-full bg-amber-500/15 px-2 py-0.5 text-[10px] text-amber-300">รีฯ งวด 36</span>
+            </div>
+            <p class="font-num mt-2 text-lg font-bold text-white">4.14% <span class="text-[11px] font-normal text-slate-400">MRR-2.0</span></p>
+            <p class="mt-0.5 text-slate-300">ค่างวด <strong class="font-num">฿11,800</strong>/ด.</p>
+            <p class="mt-0.5 text-[11px] text-slate-400">ก.ค. 71 – มิ.ย. 73</p>
+          </div>
+          <div class="surface-nested rounded-xl p-3.5">
+            <span class="font-semibold text-slate-200">งวด 49–72</span>
+            <p class="font-num mt-2 text-lg font-bold text-white">4.64% <span class="text-[11px] font-normal text-slate-400">MRR-1.5</span></p>
+            <p class="mt-0.5 text-slate-300">ค่างวด <strong class="font-num">฿13,400</strong>/ด.</p>
+            <p class="mt-0.5 text-[11px] text-slate-400">ก.ค. 73 – มิ.ย. 75</p>
+          </div>
+          <div class="surface-nested rounded-xl p-3.5">
+            <span class="font-semibold text-slate-200">งวด 73+</span>
+            <p class="font-num mt-2 text-lg font-bold text-white">5.39% <span class="text-[11px] font-normal text-slate-400">MRR-0.75</span></p>
+            <p class="mt-0.5 text-slate-300">ค่างวด <strong class="font-num">฿14,700</strong>/ด.</p>
+            <p class="mt-0.5 text-[11px] text-slate-400">ก.ค. 75 – ก.ย. 98</p>
+          </div>
+        </div>
+      </section>
+
+      <!-- Amortization Chart + Interactive Extra Payment Simulator -->
+      <section class="grid grid-cols-1 gap-5 lg:grid-cols-12">
+        <!-- Simulator Controls + Result -->
+        <div class="glass-card rounded-2xl p-5 lg:col-span-5">
+          <h3 class="flex items-center gap-2 text-sm font-semibold text-white sm:text-base">
+            <i data-lucide="calculator" class="h-4 w-4 text-cyan-400"></i>
+            จำลองการโปะบ้านเพิ่มต่อเดือน
+          </h3>
+          <p class="mt-0.5 text-xs text-slate-400">เลื่อนเพื่อเทียบระยะเวลาปิดหนี้และดอกเบี้ยที่ประหยัดได้</p>
+
+          <div class="mt-4 space-y-4">
+            <div>
+              <div class="mb-1.5 flex items-center justify-between text-xs">
+                <span class="text-slate-300">โปะเพิ่มต่อเดือน:</span>
+                <strong id="sim-extra-label" class="font-num text-base text-cyan-400">+฿1,000</strong>
+              </div>
+              <input id="sim-extra-slider" type="range" min="0" max="15000" step="500" value="1000" class="w-full accent-cyan-400" />
+              <div class="mt-1 flex justify-between text-[10px] text-slate-500 font-num">
+                <span>฿0</span><span>+฿5,000</span><span>+฿10,000</span><span>+฿15,000</span>
+              </div>
+            </div>
+            <div id="sim-result-box" class="surface-nested space-y-2 rounded-xl p-4 text-xs">
+            </div>
+          </div>
+        </div>
+
+        <!-- Amortization Line Chart -->
+        <div class="glass-card rounded-2xl p-5 lg:col-span-7">
+          <div class="mb-3 flex items-center justify-between">
+            <div>
+              <h3 class="flex items-center gap-2 text-sm font-semibold text-white sm:text-base">
+                <i data-lucide="activity" class="h-4 w-4 text-indigo-400"></i>
+                กราฟเปรียบเทียบยอดหนี้คงเหลือ (จ่ายปกติ vs โปะเพิ่ม)
+              </h3>
+              <p class="text-xs text-slate-400">อัปเดตตามสไลเดอร์จำลองการโปะแบบเรียลไทม์</p>
+            </div>
+          </div>
+          <div class="relative h-60 w-full">
+            <canvas id="amortizationChart"></canvas>
+          </div>
+        </div>
+      </section>
+
+      <!-- Full GHB Payment History -->
+      <section class="glass-card rounded-2xl p-4 sm:p-5">
+        <div class="mb-3 flex flex-wrap items-center justify-between gap-2">
+          <div>
+            <h3 class="flex items-center gap-2 text-sm font-semibold text-white sm:text-base">
+              <i data-lucide="history" class="h-4 w-4 text-cyan-400"></i>
+              ประวัติการโอนชำระค่าบ้าน ธอส
+            </h3>
+            <p class="text-xs text-slate-400">ซิงก์อัตโนมัติทุกครั้งที่ส่งสลิป ธอส เข้า Telegram</p>
+          </div>
+          <span id="hl-history-total" class="money-val font-num rounded-full bg-slate-800 px-3 py-1 text-xs font-medium text-slate-200">รวม ฿0.00</span>
         </div>
         <div class="overflow-x-auto">
           <table class="w-full text-left text-xs sm:text-sm">
@@ -532,305 +549,322 @@
                 <th class="pb-2.5 text-right">ยอดทบ (ส่วนต่าง)</th>
               </tr>
             </thead>
-            <tbody id="hl-history-tbody" class="divide-y divide-slate-800/60 tabular-nums">
+            <tbody id="hl-history-tbody" class="divide-y divide-slate-800/60 font-num">
             </tbody>
           </table>
         </div>
-      </div>
-    </section>
-  </main>
+      </section>
+    </main>
 
-  <!-- Modal 5: Edit Home Loan Contract -->
-  <div id="modal-homeloan" class="modal-backdrop fixed inset-0 z-40 hidden items-center justify-center p-4">
-    <div class="glass-card max-h-[90vh] w-full max-w-lg overflow-y-auto rounded-2xl p-6 shadow-2xl">
-      <div class="mb-4 flex items-center justify-between">
-        <h3 class="text-lg font-semibold text-white">ตั้งค่าข้อมูลสัญญาเงินกู้บ้าน</h3>
-        <button data-close-modal="modal-homeloan" class="rounded-lg p-1 text-slate-400 hover:bg-slate-800 hover:text-white">✕</button>
-      </div>
-      <form id="form-homeloan" class="space-y-3.5 text-sm">
-        <div class="grid grid-cols-2 gap-3">
-          <div>
-            <label class="mb-1 block text-xs text-slate-400">ธนาคาร</label>
-            <input id="hl-in-bank" type="text" value="ธนาคารอาคารสงเคราะห์ (ธอส)" class="w-full rounded-xl border border-slate-700 bg-slate-900 px-3 py-2 text-slate-100 focus:border-cyan-500 focus:outline-none" />
-          </div>
-          <div>
-            <label class="mb-1 block text-xs text-slate-400">เลขที่สัญญา / บัญชีเงินกู้</label>
-            <input id="hl-in-contract" type="text" placeholder="ไม่บังคับ" class="w-full rounded-xl border border-slate-700 bg-slate-900 px-3 py-2 text-slate-100 focus:border-cyan-500 focus:outline-none" />
-          </div>
-        </div>
-        <div class="grid grid-cols-2 gap-3">
-          <div>
-            <label class="mb-1 block text-xs text-slate-400">วงเงินกู้เริ่มต้น (บาท)</label>
-            <input id="hl-in-original" type="number" step="0.01" min="0" class="w-full rounded-xl border border-slate-700 bg-slate-900 px-3 py-2 text-slate-100 tabular-nums focus:border-cyan-500 focus:outline-none" />
-          </div>
-          <div>
-            <label class="mb-1 block text-xs text-slate-400">ยอดหนี้คงเหลือปัจจุบัน (บาท)</label>
-            <input id="hl-in-balance" type="number" step="0.01" min="0" class="w-full rounded-xl border border-slate-700 bg-slate-900 px-3 py-2 text-slate-100 tabular-nums focus:border-cyan-500 focus:outline-none" />
-          </div>
-        </div>
-        <div class="grid grid-cols-3 gap-3">
-          <div>
-            <label class="mb-1 block text-xs text-slate-400">ค่างวดปกติ (บาท)</label>
-            <input id="hl-in-base" type="number" step="0.01" min="1" value="9700" class="w-full rounded-xl border border-slate-700 bg-slate-900 px-3 py-2 text-slate-100 tabular-nums focus:border-cyan-500 focus:outline-none" />
-          </div>
-          <div>
-            <label class="mb-1 block text-xs text-slate-400">ดอกเบี้ย (% ต่อปี)</label>
-            <input id="hl-in-rate" type="number" step="0.01" min="0" max="20" placeholder="เช่น 3.15" class="w-full rounded-xl border border-slate-700 bg-slate-900 px-3 py-2 text-slate-100 tabular-nums focus:border-cyan-500 focus:outline-none" />
-          </div>
-          <div>
-            <label class="mb-1 block text-xs text-slate-400">ระยะเวลากู้ (ปี)</label>
-            <input id="hl-in-term" type="number" min="1" max="40" value="30" class="w-full rounded-xl border border-slate-700 bg-slate-900 px-3 py-2 text-slate-100 tabular-nums focus:border-cyan-500 focus:outline-none" />
-          </div>
-        </div>
-        <div class="grid grid-cols-2 gap-3">
-          <div>
-            <label class="mb-1 block text-xs text-slate-400">วันเริ่มสัญญา</label>
-            <input id="hl-in-start" type="date" class="w-full rounded-xl border border-slate-700 bg-slate-900 px-3 py-2 text-slate-100 focus:border-cyan-500 focus:outline-none" />
-          </div>
-          <div>
-            <label class="mb-1 block text-xs text-slate-400">วันครบกำหนดรีไฟแนนซ์ (3 ปี)</label>
-            <input id="hl-in-refinance" type="date" class="w-full rounded-xl border border-slate-700 bg-slate-900 px-3 py-2 text-slate-100 focus:border-cyan-500 focus:outline-none" />
-          </div>
-        </div>
-        <div class="flex justify-end gap-2 pt-2">
-          <button type="button" data-close-modal="modal-homeloan" class="rounded-xl border border-slate-700 px-4 py-2 text-slate-300 hover:bg-slate-800">ยกเลิก</button>
-          <button type="submit" class="rounded-xl bg-cyan-600 px-5 py-2 font-medium text-white hover:bg-cyan-500">บันทึกสัญญา</button>
-        </div>
-      </form>
-    </div>
-  </div>
-
-  <!-- Toast Container -->
-  <div id="toast-container" class="fixed bottom-5 right-5 z-50 flex flex-col gap-2"></div>
-
-  <!-- Modal 1: Upload Slip / Add Transaction -->
-  <div id="modal-tx" class="modal-backdrop fixed inset-0 z-40 hidden items-center justify-center p-4">
-    <div class="glass-card max-h-[90vh] w-full max-w-lg overflow-y-auto rounded-2xl p-6 shadow-2xl">
-      <div class="mb-4 flex items-center justify-between">
-        <h3 class="text-lg font-semibold text-white">อัปโหลดสลิป / บันทึกรายการ</h3>
-        <button data-close-modal="modal-tx" class="rounded-lg p-1 text-slate-400 hover:bg-slate-800 hover:text-white">✕</button>
-      </div>
-
-      <!-- Slip Dropzone -->
-      <div class="mb-5 rounded-xl border-2 border-dashed border-slate-700 bg-slate-950/60 p-4 text-center transition hover:border-indigo-500/60">
-        <input id="slip-file-input" type="file" accept="image/*" class="hidden" />
-        <label for="slip-file-input" class="cursor-pointer block">
-          <div class="mx-auto mb-2 flex h-10 w-10 items-center justify-center rounded-xl bg-indigo-500/15 text-indigo-400">
-            <svg class="h-5 w-5" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2">
-              <path stroke-linecap="round" stroke-linejoin="round" d="M4 16v1a3 3 0 003 3h10a3 3 0 003-3v-1m-4-8l-4-4m0 0L8 8m4-4v12" />
-            </svg>
-          </div>
-          <p class="text-sm font-medium text-slate-200">คลิกเพื่ออัปโหลดรูปสลิปให้ AI อ่านอัตโนมัติ</p>
-          <p id="slip-parse-status" class="mt-1 text-xs text-slate-400">รองรับสลิปทุกธนาคาร (JPG, PNG, WEBP) หรือกรอกข้อมูลด้านล่างเองได้</p>
-        </label>
-      </div>
-
-      <form id="form-tx" class="space-y-3.5 text-sm">
-        <input type="hidden" id="tx-slip-url" />
-        <div class="grid grid-cols-2 gap-3">
-          <div>
-            <label class="mb-1 block text-xs text-slate-400">ประเภท</label>
-            <select id="tx-type" class="w-full rounded-xl border border-slate-700 bg-slate-900 px-3 py-2 text-slate-100 focus:border-indigo-500 focus:outline-none">
-              <option value="expense">🔴 รายจ่าย</option>
-              <option value="income">🟢 รายรับ</option>
-            </select>
-          </div>
-          <div>
-            <label class="mb-1 block text-xs text-slate-400">จำนวนเงิน (บาท)</label>
-            <input id="tx-amount" type="number" step="0.01" min="0" required placeholder="0.00" class="w-full rounded-xl border border-slate-700 bg-slate-900 px-3 py-2 text-slate-100 tabular-nums focus:border-indigo-500 focus:outline-none" />
-          </div>
-        </div>
-
-        <div>
-          <label class="mb-1 block text-xs text-slate-400">ชื่อรายการ</label>
-          <input id="tx-title" type="text" required placeholder="เช่น ค่าอาหารกลางวัน, รับเงินโอนงานฟรีแลนซ์" class="w-full rounded-xl border border-slate-700 bg-slate-900 px-3 py-2 text-slate-100 focus:border-indigo-500 focus:outline-none" />
-        </div>
-
-        <div class="grid grid-cols-2 gap-3">
-          <div>
-            <label class="mb-1 block text-xs text-slate-400">หมวดหมู่</label>
-            <select id="tx-category" class="w-full rounded-xl border border-slate-700 bg-slate-900 px-3 py-2 text-slate-100 focus:border-indigo-500 focus:outline-none">
-              <option value="อาหารและเครื่องดื่ม">อาหารและเครื่องดื่ม</option>
-              <option value="เดินทาง">เดินทาง</option>
-              <option value="ที่อยู่อาศัย">ที่อยู่อาศัย</option>
-              <option value="บิลและสาธารณูปโภค">บิลและสาธารณูปโภค</option>
-              <option value="ช้อปปิ้ง">ช้อปปิ้ง</option>
-              <option value="สุขภาพ">สุขภาพ</option>
-              <option value="สมาชิก/บันเทิง">สมาชิก/บันเทิง</option>
-              <option value="เงินเดือน">เงินเดือน</option>
-              <option value="รายได้เสริม">รายได้เสริม</option>
-              <option value="รายรับอื่นๆ">รายรับอื่นๆ</option>
-              <option value="อื่นๆ">อื่นๆ</option>
-            </select>
-          </div>
-          <div>
-            <label class="mb-1 block text-xs text-slate-400">ธนาคาร / ช่องทาง</label>
-            <input id="tx-bank" type="text" placeholder="เช่น KBank, SCB, PromptPay" class="w-full rounded-xl border border-slate-700 bg-slate-900 px-3 py-2 text-slate-100 focus:border-indigo-500 focus:outline-none" />
-          </div>
-        </div>
-
-        <div class="grid grid-cols-2 gap-3">
-          <div>
-            <label class="mb-1 block text-xs text-slate-400">วันที่ในสลิป</label>
-            <input id="tx-date" type="date" required class="w-full rounded-xl border border-slate-700 bg-slate-900 px-3 py-2 text-slate-100 focus:border-indigo-500 focus:outline-none" />
-          </div>
-          <div>
-            <label class="mb-1 block text-xs text-slate-400">เวลา</label>
-            <input id="tx-time" type="time" class="w-full rounded-xl border border-slate-700 bg-slate-900 px-3 py-2 text-slate-100 focus:border-indigo-500 focus:outline-none" />
-          </div>
-        </div>
-
-        <div>
-          <label class="mb-1 block text-xs text-slate-400">หมายเหตุ / เลขที่อ้างอิงสลิป</label>
-          <input id="tx-ref" type="text" placeholder="ไม่บังคับ" class="w-full rounded-xl border border-slate-700 bg-slate-900 px-3 py-2 text-slate-100 focus:border-indigo-500 focus:outline-none" />
-        </div>
-
-        <div class="flex justify-end gap-2 pt-2">
-          <button type="button" data-close-modal="modal-tx" class="rounded-xl border border-slate-700 px-4 py-2 text-slate-300 hover:bg-slate-800">ยกเลิก</button>
-          <button type="submit" class="rounded-xl bg-indigo-600 px-5 py-2 font-medium text-white shadow-lg shadow-indigo-600/25 hover:bg-indigo-500">บันทึกรายการ</button>
-        </div>
-      </form>
-    </div>
-  </div>
-
-  <!-- Modal 2: Add / Edit Recurring Bill -->
-  <div id="modal-bill" class="modal-backdrop fixed inset-0 z-40 hidden items-center justify-center p-4">
-    <div class="glass-card w-full max-w-md rounded-2xl p-6 shadow-2xl">
-      <div class="mb-4 flex items-center justify-between">
-        <h3 id="modal-bill-title" class="text-lg font-semibold text-white">เพิ่มค่าใช้จ่ายประจำเดือน</h3>
-        <button data-close-modal="modal-bill" class="rounded-lg p-1 text-slate-400 hover:bg-slate-800 hover:text-white">✕</button>
-      </div>
-
-      <form id="form-bill" class="space-y-3.5 text-sm">
-        <input type="hidden" id="bill-id" />
-        <div>
-          <label class="mb-1 block text-xs text-slate-400">ชื่อค่าใช้จ่าย</label>
-          <input id="bill-name" type="text" required placeholder="เช่น ค่าเช่าห้อง, ค่าไฟ, ค่าเน็ตบ้าน" class="w-full rounded-xl border border-slate-700 bg-slate-900 px-3 py-2 text-slate-100 focus:border-indigo-500 focus:outline-none" />
-        </div>
-
-        <div class="grid grid-cols-2 gap-3">
-          <div>
-            <label class="mb-1 block text-xs text-slate-400">จำนวนเงินโดยประมาณ (บาท)</label>
-            <input id="bill-amount" type="number" step="0.01" min="0" required placeholder="0.00" class="w-full rounded-xl border border-slate-700 bg-slate-900 px-3 py-2 text-slate-100 tabular-nums focus:border-indigo-500 focus:outline-none" />
-          </div>
-          <div>
-            <label class="mb-1 block text-xs text-slate-400">ต้องจ่ายก่อนวันที่ (1–31, ใส่ 31 = สิ้นเดือน)</label>
-            <input id="bill-due-day" type="number" min="1" max="31" required value="31" class="w-full rounded-xl border border-slate-700 bg-slate-900 px-3 py-2 text-slate-100 tabular-nums focus:border-indigo-500 focus:outline-none" />
-          </div>
-        </div>
-
-        <div class="grid grid-cols-2 gap-3">
-          <div>
-            <label class="mb-1 block text-xs text-slate-400">หมวดหมู่</label>
-            <select id="bill-category" class="w-full rounded-xl border border-slate-700 bg-slate-900 px-3 py-2 text-slate-100 focus:border-indigo-500 focus:outline-none">
-              <option value="ที่อยู่อาศัย">ที่อยู่อาศัย</option>
-              <option value="บิลและสาธารณูปโภค">บิลและสาธารณูปโภค</option>
-              <option value="สมาชิก/บันเทิง">สมาชิก/บันเทิง</option>
-              <option value="ผ่อนชำระ/บัตรเครดิต">ผ่อนชำระ/บัตรเครดิต</option>
-              <option value="ประกัน/การออม">ประกัน/การออม</option>
-              <option value="อื่นๆ">อื่นๆ</option>
-            </select>
-          </div>
-          <div>
-            <label class="mb-1 block text-xs text-slate-400">เตือนล่วงหน้า (วัน)</label>
-            <input id="bill-remind-days" type="number" min="0" max="15" value="3" class="w-full rounded-xl border border-slate-700 bg-slate-900 px-3 py-2 text-slate-100 tabular-nums focus:border-indigo-500 focus:outline-none" />
-          </div>
-        </div>
-
-        <div>
-          <label class="mb-1 block text-xs text-slate-400">โน้ตเพิ่มเติม</label>
-          <input id="bill-notes" type="text" placeholder="เช่น โอนเข้าบัญชี xxx หรือตัดบัตรอัตโนมัติ" class="w-full rounded-xl border border-slate-700 bg-slate-900 px-3 py-2 text-slate-100 focus:border-indigo-500 focus:outline-none" />
-        </div>
-
-        <div class="flex justify-end gap-2 pt-2">
-          <button type="button" data-close-modal="modal-bill" class="rounded-xl border border-slate-700 px-4 py-2 text-slate-300 hover:bg-slate-800">ยกเลิก</button>
-          <button type="submit" class="rounded-xl bg-amber-500 px-5 py-2 font-medium text-slate-950 hover:bg-amber-400">บันทึกบิล</button>
-        </div>
-      </form>
-    </div>
-  </div>
-
-  <!-- Modal 3: Telegram Bot Setup & Midnight Preview -->
-  <div id="modal-bot" class="modal-backdrop fixed inset-0 z-40 hidden items-center justify-center p-4">
-    <div class="glass-card max-h-[90vh] w-full max-w-xl overflow-y-auto rounded-2xl p-6 shadow-2xl">
-      <div class="mb-4 flex items-center justify-between">
-        <h3 class="text-lg font-semibold text-white">Telegram Bot & ระบบแจ้งเตือนเที่ยงคืน (00:00 น.)</h3>
-        <button data-close-modal="modal-bot" class="rounded-lg p-1 text-slate-400 hover:bg-slate-800 hover:text-white">✕</button>
-      </div>
-
-      <!-- Telegram Message Preview -->
-      <div class="mb-5 rounded-2xl bg-[#0e1621] p-4 font-sans text-sm shadow-inner border border-slate-800">
-        <div class="mb-2 flex items-center gap-2 text-xs text-sky-400">
-          <span class="rounded bg-sky-500/20 px-1.5 py-0.5 text-[10px] font-bold text-sky-300">BOT</span>
-          <strong class="text-slate-200">SlipPulse Telegram Bot</strong>
-          <span class="text-slate-400">• ตัวอย่างข้อความแจ้งเตือน 00:00 น.</span>
-        </div>
-        <div class="rounded-xl bg-[#182533] p-3.5 text-slate-100">
-          <p class="font-semibold text-white">📊 สรุปรายรับ-รายจ่ายประจำวัน (<span id="preview-date">-</span>)</p>
-          <div class="mt-2.5 grid grid-cols-3 gap-2 text-xs">
-            <div>
-              <p class="text-slate-400">🟢 รายรับวันนี้</p>
-              <p id="preview-income" class="mt-0.5 font-bold text-emerald-400 tabular-nums">฿0.00</p>
-            </div>
-            <div>
-              <p class="text-slate-400">🔴 รายจ่ายวันนี้</p>
-              <p id="preview-expense" class="mt-0.5 font-bold text-rose-400 tabular-nums">฿0.00</p>
-            </div>
-            <div>
-              <p class="text-slate-400">💰 สุทธิวันนี้</p>
-              <p id="preview-net" class="mt-0.5 font-bold text-white tabular-nums">฿0.00</p>
-            </div>
-          </div>
-          <div id="preview-bills-box" class="mt-3 border-t border-slate-700/70 pt-2.5 text-xs text-amber-300">
-          </div>
-        </div>
-      </div>
-
-      <div class="mb-5 flex flex-wrap gap-2">
-        <button id="btn-trigger-daily-notify" class="flex-1 rounded-xl bg-sky-600 px-4 py-2.5 text-xs font-medium text-white transition hover:bg-sky-500 sm:text-sm">
-          ส่งสรุปวันนี้เข้า Telegram ทันที
+    <!-- Mobile Bottom Navigation Bar -->
+    <nav class="fixed bottom-0 left-0 right-0 z-30 border-t border-slate-800/80 bg-[#070b14]/92 backdrop-blur-xl md:hidden">
+      <div class="mx-auto grid max-w-md grid-cols-4 items-center px-2 py-1.5">
+        <button id="mob-nav-overview" class="flex flex-col items-center gap-0.5 rounded-xl py-1.5 text-[10px] font-medium text-indigo-400">
+          <i data-lucide="layout-dashboard" class="h-5 w-5"></i>
+          <span>ภาพรวม</span>
         </button>
-        <button id="btn-trigger-bills-notify" class="flex-1 rounded-xl border border-amber-500/40 bg-amber-500/10 px-4 py-2.5 text-xs font-medium text-amber-300 transition hover:bg-amber-500/20 sm:text-sm">
-          ส่งแจ้งเตือนบิลเข้า Telegram
+        <button id="mob-nav-homeloan" class="flex flex-col items-center gap-0.5 rounded-xl py-1.5 text-[10px] font-medium text-slate-400">
+          <i data-lucide="home" class="h-5 w-5"></i>
+          <span>หนี้บ้าน</span>
+        </button>
+        <button id="mob-nav-add" class="flex flex-col items-center gap-0.5 rounded-xl py-1.5 text-[10px] font-medium text-emerald-400">
+          <span class="flex h-7 w-7 items-center justify-center rounded-full bg-indigo-600 text-white shadow-md shadow-indigo-600/40">
+            <i data-lucide="plus" class="h-4 w-4"></i>
+          </span>
+          <span>เพิ่มสลิป</span>
+        </button>
+        <button id="mob-nav-bot" class="flex flex-col items-center gap-0.5 rounded-xl py-1.5 text-[10px] font-medium text-slate-400">
+          <i data-lucide="send" class="h-5 w-5"></i>
+          <span>Telegram</span>
         </button>
       </div>
+    </nav>
 
-      <!-- Setup Instructions -->
-      <div class="mb-4 space-y-2 rounded-xl border border-slate-800 bg-slate-950/70 p-4 text-xs text-slate-300">
-        <p class="font-semibold text-white">วิธีเชื่อมต่อ Telegram Bot (30 วินาที)</p>
-        <ol class="list-decimal space-y-1.5 pl-4 text-slate-400">
-          <li>เปิด Telegram → ค้นหา <code class="text-sky-300">@BotFather</code> → พิมพ์ <code class="text-slate-200">/newbot</code></li>
-          <li>ตั้งชื่อบอทและ username (ลงท้ายด้วย <code class="text-slate-200">bot</code>) → จะได้ Token ทันที</li>
-          <li>นำ Token มาใส่ใน <code class="text-slate-200">TELEGRAM_BOT_TOKEN</code> ในไฟล์ <code class="text-indigo-400">.env</code> แล้วรีสตาร์ทเซิร์ฟเวอร์</li>
-          <li>กดทัก <code class="text-emerald-300">/start</code> ไปหาบอทของคุณ 1 ครั้ง ระบบจะจำ Chat ID ให้อัตโนมัติ!</li>
-        </ol>
-      </div>
+    <!-- Toast Container -->
+    <div id="toast-container" class="fixed bottom-20 right-4 z-50 flex flex-col gap-2 md:bottom-5"></div>
 
-      <!-- Backup & Restore JSON -->
-      <div class="rounded-xl border border-slate-800 bg-slate-950/70 p-4 text-xs">
-        <p class="mb-2 font-semibold text-white">💾 สำรอง / ย้ายข้อมูล (Backup & Restore JSON)</p>
-        <div class="flex flex-wrap gap-2">
-          <a href="/api/backup/export" download="slippulse-backup.json" class="flex-1 rounded-xl border border-emerald-500/35 bg-emerald-500/10 px-3 py-2 text-center font-medium text-emerald-300 transition hover:bg-emerald-500/20">
-            ⬇️ ดาวน์โหลดไฟล์ Backup
-          </a>
-          <label class="flex-1 cursor-pointer rounded-xl border border-indigo-500/35 bg-indigo-500/10 px-3 py-2 text-center font-medium text-indigo-300 transition hover:bg-indigo-500/20">
-            ⬆️ นำเข้าไฟล์ Backup
-            <input id="backup-import-input" type="file" accept="application/json,.json" class="hidden" />
+    <!-- ==================== MODALS ==================== -->
+    <!-- Modal 1: Add / Edit Transaction + Slip OCR -->
+    <div id="modal-tx" class="modal-backdrop fixed inset-0 z-40 hidden items-center justify-center p-4">
+      <div class="glass-card modal-panel max-h-[90dvh] w-full max-w-lg overflow-y-auto rounded-2xl p-6 shadow-2xl">
+        <div class="mb-4 flex items-center justify-between">
+          <h3 id="modal-tx-title" class="text-base font-semibold text-white sm:text-lg">อัปโหลดสลิป / บันทึกรายการ</h3>
+          <button data-close-modal="modal-tx" class="rounded-lg p-1.5 text-slate-400 hover:bg-slate-800 hover:text-white">
+            <i data-lucide="x" class="h-4 w-4"></i>
+          </button>
+        </div>
+
+        <div id="slip-dropzone-wrap" class="mb-5 rounded-xl border-2 border-dashed border-slate-700/80 bg-slate-950/60 p-4 text-center transition hover:border-indigo-500/60">
+          <input id="slip-file-input" type="file" accept="image/*" class="hidden" />
+          <label for="slip-file-input" class="block cursor-pointer">
+            <div class="mx-auto mb-2 flex h-10 w-10 items-center justify-center rounded-xl bg-indigo-500/15 text-indigo-400">
+              <i data-lucide="upload-cloud" class="h-5 w-5"></i>
+            </div>
+            <p class="text-sm font-medium text-slate-200">คลิกเพื่ออัปโหลดรูปสลิปให้ AI อ่านอัตโนมัติ</p>
+            <p id="slip-parse-status" class="mt-1 text-xs text-slate-400">รองรับสลิปทุกธนาคาร (JPG, PNG, WEBP) หรือกรอกข้อมูลด้านล่าง</p>
           </label>
         </div>
+
+        <form id="form-tx" class="space-y-3.5 text-sm">
+          <input type="hidden" id="tx-id" />
+          <input type="hidden" id="tx-slip-url" />
+          <div class="grid grid-cols-2 gap-3">
+            <div>
+              <label class="mb-1 block text-xs text-slate-400">ประเภท</label>
+              <select id="tx-type" class="w-full rounded-xl border border-slate-700 bg-slate-900 px-3 py-2 text-slate-100 focus:border-indigo-500 focus:outline-none">
+                <option value="expense">รายจ่าย (-)</option>
+                <option value="income">รายรับ (+)</option>
+              </select>
+            </div>
+            <div>
+              <label class="mb-1 block text-xs text-slate-400">จำนวนเงิน (บาท)</label>
+              <input id="tx-amount" type="number" step="0.01" min="0" required placeholder="0.00" class="font-num w-full rounded-xl border border-slate-700 bg-slate-900 px-3 py-2 text-slate-100 focus:border-indigo-500 focus:outline-none" />
+            </div>
+          </div>
+
+          <div>
+            <label class="mb-1 block text-xs text-slate-400">ชื่อรายการ</label>
+            <input id="tx-title" type="text" required placeholder="เช่น ค่าอาหารกลางวัน, รับโอนเงินเดือน" class="w-full rounded-xl border border-slate-700 bg-slate-900 px-3 py-2 text-slate-100 focus:border-indigo-500 focus:outline-none" />
+          </div>
+
+          <div class="grid grid-cols-2 gap-3">
+            <div>
+              <label class="mb-1 block text-xs text-slate-400">หมวดหมู่</label>
+              <select id="tx-category" class="w-full rounded-xl border border-slate-700 bg-slate-900 px-3 py-2 text-slate-100 focus:border-indigo-500 focus:outline-none">
+                <option value="อาหารและเครื่องดื่ม">อาหารและเครื่องดื่ม</option>
+                <option value="เดินทาง">เดินทาง</option>
+                <option value="ที่อยู่อาศัย">ที่อยู่อาศัย</option>
+                <option value="บิลและสาธารณูปโภค">บิลและสาธารณูปโภค</option>
+                <option value="ช้อปปิ้ง">ช้อปปิ้ง</option>
+                <option value="สุขภาพ">สุขภาพ</option>
+                <option value="สมาชิก/บันเทิง">สมาชิก/บันเทิง</option>
+                <option value="ถอนเงินสด">ถอนเงินสด</option>
+                <option value="เงินเดือน">เงินเดือน</option>
+                <option value="รายได้เสริม">รายได้เสริม</option>
+                <option value="รายรับอื่นๆ">รายรับอื่นๆ</option>
+                <option value="อื่นๆ">อื่นๆ</option>
+              </select>
+            </div>
+            <div>
+              <label class="mb-1 block text-xs text-slate-400">ธนาคาร / ช่องทาง</label>
+              <input id="tx-bank" type="text" placeholder="เช่น Krungsri, KBank, SCB" class="w-full rounded-xl border border-slate-700 bg-slate-900 px-3 py-2 text-slate-100 focus:border-indigo-500 focus:outline-none" />
+            </div>
+          </div>
+
+          <div class="grid grid-cols-2 gap-3">
+            <div>
+              <label class="mb-1 block text-xs text-slate-400">วันที่ในสลิป</label>
+              <input id="tx-date" type="date" required class="font-num w-full rounded-xl border border-slate-700 bg-slate-900 px-3 py-2 text-slate-100 focus:border-indigo-500 focus:outline-none" />
+            </div>
+            <div>
+              <label class="mb-1 block text-xs text-slate-400">เวลา</label>
+              <input id="tx-time" type="time" class="font-num w-full rounded-xl border border-slate-700 bg-slate-900 px-3 py-2 text-slate-100 focus:border-indigo-500 focus:outline-none" />
+            </div>
+          </div>
+
+          <div>
+            <label class="mb-1 block text-xs text-slate-400">หมายเหตุ / เลขที่อ้างอิงสลิป</label>
+            <input id="tx-ref" type="text" placeholder="ไม่บังคับ" class="w-full rounded-xl border border-slate-700 bg-slate-900 px-3 py-2 text-slate-100 focus:border-indigo-500 focus:outline-none" />
+          </div>
+
+          <div class="flex justify-end gap-2 pt-2">
+            <button type="button" data-close-modal="modal-tx" class="rounded-xl border border-slate-700 px-4 py-2 text-slate-300 hover:bg-slate-800">ยกเลิก</button>
+            <button type="submit" id="btn-tx-submit" class="rounded-xl bg-indigo-600 px-5 py-2 font-medium text-white shadow-lg shadow-indigo-600/25 hover:bg-indigo-500">บันทึกรายการ</button>
+          </div>
+        </form>
       </div>
     </div>
-  </div>
 
-  <!-- Modal 4: Slip Image Lightbox -->
-  <div id="modal-slip-view" class="modal-backdrop fixed inset-0 z-50 hidden items-center justify-center p-4">
-    <div class="relative max-h-[90vh] max-w-lg">
-      <button data-close-modal="modal-slip-view" class="absolute -right-3 -top-3 flex h-8 w-8 items-center justify-center rounded-full bg-slate-800 text-white shadow-lg hover:bg-slate-700">✕</button>
-      <img id="lightbox-img" src="" alt="Payment Slip" class="max-h-[85vh] rounded-2xl border border-slate-700 shadow-2xl" />
+    <!-- Modal 2: Add / Edit Recurring Bill -->
+    <div id="modal-bill" class="modal-backdrop fixed inset-0 z-40 hidden items-center justify-center p-4">
+      <div class="glass-card modal-panel w-full max-w-md rounded-2xl p-6 shadow-2xl">
+        <div class="mb-4 flex items-center justify-between">
+          <h3 id="modal-bill-title" class="text-base font-semibold text-white sm:text-lg">เพิ่มค่าใช้จ่ายประจำเดือน</h3>
+          <button data-close-modal="modal-bill" class="rounded-lg p-1.5 text-slate-400 hover:bg-slate-800 hover:text-white">
+            <i data-lucide="x" class="h-4 w-4"></i>
+          </button>
+        </div>
+
+        <form id="form-bill" class="space-y-3.5 text-sm">
+          <input type="hidden" id="bill-id" />
+          <div>
+            <label class="mb-1 block text-xs text-slate-400">ชื่อค่าใช้จ่าย</label>
+            <input id="bill-name" type="text" required placeholder="เช่น ค่าบ้าน, ค่าไฟ, ค่าเน็ตบ้าน" class="w-full rounded-xl border border-slate-700 bg-slate-900 px-3 py-2 text-slate-100 focus:border-indigo-500 focus:outline-none" />
+          </div>
+          <div class="grid grid-cols-2 gap-3">
+            <div>
+              <label class="mb-1 block text-xs text-slate-400">จำนวนเงิน (บาท)</label>
+              <input id="bill-amount" type="number" step="0.01" min="0" required placeholder="0.00" class="font-num w-full rounded-xl border border-slate-700 bg-slate-900 px-3 py-2 text-slate-100 focus:border-indigo-500 focus:outline-none" />
+            </div>
+            <div>
+              <label class="mb-1 block text-xs text-slate-400">วันครบกำหนด (31 = สิ้นเดือน)</label>
+              <input id="bill-due-day" type="number" min="1" max="31" required value="31" class="font-num w-full rounded-xl border border-slate-700 bg-slate-900 px-3 py-2 text-slate-100 focus:border-indigo-500 focus:outline-none" />
+            </div>
+          </div>
+          <div class="grid grid-cols-2 gap-3">
+            <div>
+              <label class="mb-1 block text-xs text-slate-400">หมวดหมู่</label>
+              <select id="bill-category" class="w-full rounded-xl border border-slate-700 bg-slate-900 px-3 py-2 text-slate-100 focus:border-indigo-500 focus:outline-none">
+                <option value="ที่อยู่อาศัย">ที่อยู่อาศัย</option>
+                <option value="บิลและสาธารณูปโภค">บิลและสาธารณูปโภค</option>
+                <option value="สมาชิก/บันเทิง">สมาชิก/บันเทิง</option>
+                <option value="ผ่อนชำระ/บัตรเครดิต">ผ่อนชำระ/บัตรเครดิต</option>
+                <option value="ประกัน/การออม">ประกัน/การออม</option>
+                <option value="อื่นๆ">อื่นๆ</option>
+              </select>
+            </div>
+            <div>
+              <label class="mb-1 block text-xs text-slate-400">เตือนล่วงหน้า (วัน)</label>
+              <input id="bill-remind-days" type="number" min="0" max="15" value="3" class="font-num w-full rounded-xl border border-slate-700 bg-slate-900 px-3 py-2 text-slate-100 focus:border-indigo-500 focus:outline-none" />
+            </div>
+          </div>
+          <div>
+            <label class="mb-1 block text-xs text-slate-400">โน้ตเพิ่มเติม</label>
+            <input id="bill-notes" type="text" placeholder="ไม่บังคับ" class="w-full rounded-xl border border-slate-700 bg-slate-900 px-3 py-2 text-slate-100 focus:border-indigo-500 focus:outline-none" />
+          </div>
+          <div class="flex justify-end gap-2 pt-2">
+            <button type="button" data-close-modal="modal-bill" class="rounded-xl border border-slate-700 px-4 py-2 text-slate-300 hover:bg-slate-800">ยกเลิก</button>
+            <button type="submit" class="rounded-xl bg-amber-500 px-5 py-2 font-medium text-slate-950 hover:bg-amber-400">บันทึกบิล</button>
+          </div>
+        </form>
+      </div>
     </div>
-  </div>
+
+    <!-- Modal 3: Telegram Bot & Backup/Restore -->
+    <div id="modal-bot" class="modal-backdrop fixed inset-0 z-40 hidden items-center justify-center p-4">
+      <div class="glass-card modal-panel max-h-[90dvh] w-full max-w-xl overflow-y-auto rounded-2xl p-6 shadow-2xl">
+        <div class="mb-4 flex items-center justify-between">
+          <h3 class="text-base font-semibold text-white sm:text-lg">Telegram Bot &amp; สำรองข้อมูล</h3>
+          <button data-close-modal="modal-bot" class="rounded-lg p-1.5 text-slate-400 hover:bg-slate-800 hover:text-white">
+            <i data-lucide="x" class="h-4 w-4"></i>
+          </button>
+        </div>
+
+        <div class="mb-5 rounded-2xl border border-slate-800 bg-[#0e1621] p-4 text-sm">
+          <div class="mb-2 flex items-center gap-2 text-xs text-sky-400">
+            <span class="rounded bg-sky-500/20 px-1.5 py-0.5 text-[10px] font-bold text-sky-300">BOT</span>
+            <strong class="text-slate-200">@my_slippulse_bot</strong>
+            <span class="text-slate-400">• ตัวอย่างแจ้งเตือน 00:00 น.</span>
+          </div>
+          <div class="rounded-xl bg-[#182533] p-3.5 text-slate-100">
+            <p class="font-semibold text-white">สรุปรายรับ-รายจ่ายประจำวัน (<span id="preview-date">-</span>)</p>
+            <div class="mt-2.5 grid grid-cols-3 gap-2 text-xs font-num">
+              <div>
+                <p class="text-slate-400">รายรับวันนี้</p>
+                <p id="preview-income" class="money-val mt-0.5 font-bold text-emerald-400">฿0.00</p>
+              </div>
+              <div>
+                <p class="text-slate-400">รายจ่ายวันนี้</p>
+                <p id="preview-expense" class="money-val mt-0.5 font-bold text-rose-400">฿0.00</p>
+              </div>
+              <div>
+                <p class="text-slate-400">สุทธิวันนี้</p>
+                <p id="preview-net" class="money-val mt-0.5 font-bold text-white">฿0.00</p>
+              </div>
+            </div>
+            <div id="preview-bills-box" class="mt-3 border-t border-slate-700/70 pt-2.5 text-xs text-amber-300"></div>
+          </div>
+        </div>
+
+        <div class="mb-5 flex flex-wrap gap-2">
+          <button id="btn-trigger-daily-notify" class="flex-1 rounded-xl bg-sky-600 px-4 py-2.5 text-xs font-medium text-white transition hover:bg-sky-500">
+            ส่งสรุปวันนี้เข้า Telegram ทันที
+          </button>
+          <button id="btn-trigger-bills-notify" class="flex-1 rounded-xl border border-amber-500/40 bg-amber-500/10 px-4 py-2.5 text-xs font-medium text-amber-300 transition hover:bg-amber-500/20">
+            ส่งแจ้งเตือนบิลเข้า Telegram
+          </button>
+        </div>
+
+        <div class="surface-nested rounded-xl p-4 text-xs">
+          <p class="mb-2.5 font-semibold text-white">สำรอง / ย้ายข้อมูล (Backup &amp; Restore JSON)</p>
+          <div class="flex flex-wrap gap-2">
+            <a href="/api/backup/export" download="slippulse-backup.json" class="flex-1 inline-flex items-center justify-center gap-1.5 rounded-xl border border-emerald-500/35 bg-emerald-500/10 px-3 py-2 font-medium text-emerald-300 transition hover:bg-emerald-500/20">
+              <i data-lucide="download" class="h-3.5 w-3.5"></i>
+              ดาวน์โหลด Backup
+            </a>
+            <label class="flex-1 inline-flex cursor-pointer items-center justify-center gap-1.5 rounded-xl border border-indigo-500/35 bg-indigo-500/10 px-3 py-2 font-medium text-indigo-300 transition hover:bg-indigo-500/20">
+              <i data-lucide="upload" class="h-3.5 w-3.5"></i>
+              นำเข้า Backup
+              <input id="backup-import-input" type="file" accept="application/json,.json" class="hidden" />
+            </label>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <!-- Modal 4: Edit Home Loan Contract -->
+    <div id="modal-homeloan" class="modal-backdrop fixed inset-0 z-40 hidden items-center justify-center p-4">
+      <div class="glass-card modal-panel max-h-[90dvh] w-full max-w-lg overflow-y-auto rounded-2xl p-6 shadow-2xl">
+        <div class="mb-4 flex items-center justify-between">
+          <h3 class="text-base font-semibold text-white sm:text-lg">ตั้งค่าข้อมูลสัญญาเงินกู้บ้าน</h3>
+          <button data-close-modal="modal-homeloan" class="rounded-lg p-1.5 text-slate-400 hover:bg-slate-800 hover:text-white">
+            <i data-lucide="x" class="h-4 w-4"></i>
+          </button>
+        </div>
+        <form id="form-homeloan" class="space-y-3.5 text-sm">
+          <div class="grid grid-cols-2 gap-3">
+            <div>
+              <label class="mb-1 block text-xs text-slate-400">ธนาคาร</label>
+              <input id="hl-in-bank" type="text" class="w-full rounded-xl border border-slate-700 bg-slate-900 px-3 py-2 text-slate-100 focus:border-cyan-500 focus:outline-none" />
+            </div>
+            <div>
+              <label class="mb-1 block text-xs text-slate-400">เลขที่สัญญา / บัญชี</label>
+              <input id="hl-in-contract" type="text" class="font-num w-full rounded-xl border border-slate-700 bg-slate-900 px-3 py-2 text-slate-100 focus:border-cyan-500 focus:outline-none" />
+            </div>
+          </div>
+          <div class="grid grid-cols-2 gap-3">
+            <div>
+              <label class="mb-1 block text-xs text-slate-400">วงเงินกู้เริ่มต้น (บาท)</label>
+              <input id="hl-in-original" type="number" step="0.01" min="0" class="font-num w-full rounded-xl border border-slate-700 bg-slate-900 px-3 py-2 text-slate-100 focus:border-cyan-500 focus:outline-none" />
+            </div>
+            <div>
+              <label class="mb-1 block text-xs text-slate-400">ยอดหนี้คงเหลือปัจจุบัน (บาท)</label>
+              <input id="hl-in-balance" type="number" step="0.01" min="0" class="font-num w-full rounded-xl border border-slate-700 bg-slate-900 px-3 py-2 text-slate-100 focus:border-cyan-500 focus:outline-none" />
+            </div>
+          </div>
+          <div class="grid grid-cols-3 gap-3">
+            <div>
+              <label class="mb-1 block text-xs text-slate-400">ค่างวดปกติ</label>
+              <input id="hl-in-base" type="number" step="0.01" min="1" value="9700" class="font-num w-full rounded-xl border border-slate-700 bg-slate-900 px-3 py-2 text-slate-100 focus:border-cyan-500 focus:outline-none" />
+            </div>
+            <div>
+              <label class="mb-1 block text-xs text-slate-400">ดอกเบี้ย (%/ปี)</label>
+              <input id="hl-in-rate" type="number" step="0.01" min="0" max="20" class="font-num w-full rounded-xl border border-slate-700 bg-slate-900 px-3 py-2 text-slate-100 focus:border-cyan-500 focus:outline-none" />
+            </div>
+            <div>
+              <label class="mb-1 block text-xs text-slate-400">อายุสัญญา (ปี)</label>
+              <input id="hl-in-term" type="number" min="1" max="40" value="40" class="font-num w-full rounded-xl border border-slate-700 bg-slate-900 px-3 py-2 text-slate-100 focus:border-cyan-500 focus:outline-none" />
+            </div>
+          </div>
+          <div class="grid grid-cols-2 gap-3">
+            <div>
+              <label class="mb-1 block text-xs text-slate-400">วันเริ่มสัญญา</label>
+              <input id="hl-in-start" type="date" class="font-num w-full rounded-xl border border-slate-700 bg-slate-900 px-3 py-2 text-slate-100 focus:border-cyan-500 focus:outline-none" />
+            </div>
+            <div>
+              <label class="mb-1 block text-xs text-slate-400">วันครบกำหนดรีไฟแนนซ์</label>
+              <input id="hl-in-refinance" type="date" class="font-num w-full rounded-xl border border-slate-700 bg-slate-900 px-3 py-2 text-slate-100 focus:border-cyan-500 focus:outline-none" />
+            </div>
+          </div>
+          <div class="flex justify-end gap-2 pt-2">
+            <button type="button" data-close-modal="modal-homeloan" class="rounded-xl border border-slate-700 px-4 py-2 text-slate-300 hover:bg-slate-800">ยกเลิก</button>
+            <button type="submit" class="rounded-xl bg-cyan-600 px-5 py-2 font-medium text-white hover:bg-cyan-500">บันทึกสัญญา</button>
+          </div>
+        </form>
+      </div>
+    </div>
+
+    <!-- Modal 5: Slip Image Lightbox -->
+    <div id="modal-slip-view" class="modal-backdrop fixed inset-0 z-50 hidden items-center justify-center p-4">
+      <div class="modal-panel relative max-h-[90dvh] max-w-lg">
+        <button data-close-modal="modal-slip-view" class="absolute -right-3 -top-3 flex h-8 w-8 items-center justify-center rounded-full bg-slate-800 text-white shadow-lg hover:bg-slate-700">
+          <i data-lucide="x" class="h-4 w-4"></i>
+        </button>
+        <img id="lightbox-img" src="" alt="Payment Slip" class="max-h-[85dvh] rounded-2xl border border-slate-700 shadow-2xl" />
+      </div>
+    </div>
   </div><!-- /#app-shell -->
 
-  <script src="/app.js"></script>
+  <script src="/app.js" defer></script>
 </body>
 </html>

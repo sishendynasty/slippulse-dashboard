@@ -9,6 +9,7 @@ const {
   UPLOADS_DIR,
   getBangkokDateParts,
   addTransaction,
+  updateTransaction,
   deleteTransaction,
   getTransactions,
   getDailySummary,
@@ -194,6 +195,20 @@ app.get('/api/dashboard', (req, res) => {
   const search = req.query.search || '';
 
   const monthly = getMonthlySummary(year, month, cycleStartDay);
+  let prevM = month - 1;
+  let prevY = year;
+  if (prevM < 1) {
+    prevM = 12;
+    prevY -= 1;
+  }
+  const prevMonthlyRaw = getMonthlySummary(prevY, prevM, cycleStartDay);
+  const prevMonthly = {
+    year: prevY,
+    month: prevM,
+    totalIncome: prevMonthlyRaw.totalIncome,
+    totalExpense: prevMonthlyRaw.totalExpense,
+    netBalance: prevMonthlyRaw.netBalance,
+  };
   const yearly = getYearlySummary(year, cycleStartDay);
   const todaySummary = getDailySummary(now.dateStr);
   const transactions = getTransactions({
@@ -213,6 +228,7 @@ app.get('/api/dashboard', (req, res) => {
     currentCycle,
     selected: { year, month, date: exactDate },
     monthly,
+    prevMonthly,
     yearly,
     todaySummary,
     transactions,
@@ -226,6 +242,16 @@ app.post('/api/transactions', (req, res) => {
   try {
     const tx = addTransaction({ ...req.body, source: req.body.source || 'web' });
     res.status(201).json({ ok: true, transaction: tx });
+  } catch (err) {
+    res.status(400).json({ ok: false, error: err.message });
+  }
+});
+
+app.put('/api/transactions/:id', (req, res) => {
+  try {
+    const tx = updateTransaction(req.params.id, req.body || {});
+    if (!tx) return res.status(404).json({ ok: false, error: 'ไม่พบรายการที่ต้องการแก้ไข' });
+    res.json({ ok: true, transaction: tx });
   } catch (err) {
     res.status(400).json({ ok: false, error: err.message });
   }

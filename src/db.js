@@ -543,6 +543,37 @@ function addTransaction(data) {
   return saved;
 }
 
+function updateTransaction(id, data) {
+  const existing = db.prepare('SELECT * FROM transactions WHERE id = ?').get(Number(id));
+  if (!existing) return null;
+
+  const parts = parseDateParts(data.tx_date || existing.tx_date);
+  const txType = data.type === 'income' ? 'income' : data.type === 'expense' ? 'expense' : existing.type;
+  const amount = data.amount !== undefined ? Number(data.amount) : existing.amount;
+
+  db.prepare(`
+    UPDATE transactions
+    SET type = ?, amount = ?, title = ?, category = ?, bank_name = ?,
+        slip_ref = ?, tx_date = ?, tx_time = ?, tx_year = ?, tx_month = ?, tx_day = ?, notes = ?
+    WHERE id = ?
+  `).run(
+    txType,
+    Number.isFinite(amount) ? amount : existing.amount,
+    data.title !== undefined ? String(data.title).trim() : existing.title,
+    data.category !== undefined ? String(data.category).trim() : existing.category,
+    data.bank_name !== undefined ? String(data.bank_name).trim() : existing.bank_name,
+    data.slip_ref !== undefined ? String(data.slip_ref).trim() : existing.slip_ref,
+    parts.dateStr,
+    data.tx_time !== undefined ? String(data.tx_time).trim() : existing.tx_time,
+    parts.year,
+    parts.month,
+    parts.day,
+    data.notes !== undefined ? String(data.notes).trim() : existing.notes,
+    Number(id)
+  );
+  return db.prepare('SELECT * FROM transactions WHERE id = ?').get(Number(id));
+}
+
 function deleteTransaction(id) {
   const stmt = db.prepare('DELETE FROM transactions WHERE id = ?');
   return stmt.run(Number(id)).changes > 0;
@@ -790,6 +821,7 @@ module.exports = {
   UPLOADS_DIR,
   getBangkokDateParts,
   addTransaction,
+  updateTransaction,
   deleteTransaction,
   getTransactions,
   getDailySummary,

@@ -1,0 +1,17 @@
+{
+  "name": "SlipPulse — Finance & Home Loan",
+  "short_name": "SlipPulse",
+  "description": "สรุปรายรับ-รายจ่ายจากสลิปและภาระหนี้สินค่าบ้าน ธอส",
+  "start_url": "/",
+  "display": "standalone",
+  "background_color": "#050811",
+  "theme_color": "#050811",
+  "icons": [
+    {
+      "src": "/icon.svg",
+      "sizes": "any",
+      "type": "image/svg+xml",
+      "purpose": "any maskable"
+    }
+  ]
+}
