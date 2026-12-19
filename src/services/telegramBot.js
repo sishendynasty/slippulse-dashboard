@@ -190,10 +190,10 @@ function buildBillsMessage() {
 
   for (const b of bills) {
     const icon = b.is_paid_this_month ? '✅' : b.status === 'overdue' ? '🚨' : b.status === 'due_today' ? '🔴' : '⏳';
-    const label = b.is_paid_this_month ? 'จ่ายแล้ว' : `ก่อนวันที่ ${b.actual_due_day}`;
+    const label = b.is_paid_this_month ? '<b>จ่ายแล้ว</b>' : `<b>ยังไม่จ่าย</b> • ก่อนวันที่ ${b.actual_due_day}`;
     lines.push(`${icon} <b>${escapeHtml(b.name)}</b> — ฿${formatTHB(b.amount)} (${label})`);
     if (!b.is_paid_this_month) {
-      buttons.push([{ text: `✅ จ่ายแล้ว: ${b.name} (฿${formatTHB(b.amount)})`, callback_data: `pay_bill:${b.id}` }]);
+      buttons.push([{ text: `👆 กดเมื่อจ่ายแล้ว: ${b.name} (฿${formatTHB(b.amount)})`, callback_data: `pay_bill:${b.id}` }]);
     }
   }
 
