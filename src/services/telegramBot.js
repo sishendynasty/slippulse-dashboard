@@ -12,6 +12,7 @@ const {
   getUpcomingBillsForReminder,
   updateRecurringBill,
   getCurrentCyclePeriod,
+  getHomeLoanSummary,
   getSetting,
   setSetting,
 } = require('../db');
@@ -151,6 +152,32 @@ function buildMonthlySummaryText() {
   ].join('\n');
 }
 
+function buildHomeLoanText() {
+  const cycle = getCurrentCyclePeriod();
+  const h = getHomeLoanSummary(cycle.year, cycle.month);
+  const lines = [
+    `🏠 <b>สรุปค่าบ้าน ธอส (GHB)</b>`,
+    `• ค่างวดปกติ: <b>฿${formatTHB(h.base)}</b> / เดือน`,
+    `• รอบเดือนนี้ (${cycle.month}/${cycle.year}): ${
+      h.cyclePaidDone
+        ? `✅ โอนแล้ว <b>฿${formatTHB(h.cyclePaid)}</b> (ทบ <b>${h.cycleExtra >= 0 ? '+' : ''}฿${formatTHB(h.cycleExtra)}</b>)`
+        : '⏳ ยังไม่ได้โอนในรอบนี้'
+    }`,
+    ``,
+    `💰 <b>ยอดทบสะสมทั้งหมด:</b> <b>${h.totalExtraAll >= 0 ? '+' : ''}฿${formatTHB(h.totalExtraAll)}</b>`,
+    `📊 จ่ายค่าบ้านสะสมทั้งหมด: ฿${formatTHB(h.totalPaidAll)} (${h.paymentCount} งวด)`,
+  ];
+  if (h.history.length > 0) {
+    lines.push('', '<b>ประวัติล่าสุด:</b>');
+    for (const item of h.history.slice(0, 6)) {
+      lines.push(
+        `• ${item.tx_date} — ฿${formatTHB(item.amount)} (ทบ ${item.extra >= 0 ? '+' : ''}฿${formatTHB(item.extra)})`
+      );
+    }
+  }
+  return lines.join('\n');
+}
+
 function buildBillsMessage() {
   const cycle = getCurrentCyclePeriod();
   const bills = getRecurringBills(cycle.year, cycle.month);
@@ -286,6 +313,21 @@ async function handleSlipPhoto(msg) {
 
     const todaySummary = getDailySummary(saved.tx_date);
     const isIncome = saved.type === 'income';
+    const homeLines = [];
+    if (saved.homeLoan) {
+      const cycle = getCurrentCyclePeriod();
+      const h = getHomeLoanSummary(cycle.year, cycle.month);
+      homeLines.push(
+        ``,
+        `🏠 <b>หักค่าบ้าน ธอส อัตโนมัติแล้ว!</b>`,
+        `• ค่างวดปกติ: ฿${formatTHB(saved.homeLoan.base)}`,
+        `• ยอดทบรอบนี้: <b>${saved.homeLoan.extra >= 0 ? '+' : ''}฿${formatTHB(saved.homeLoan.extra)}</b>`,
+        `• ยอดทบสะสมทั้งหมด: <b>${h.totalExtraAll >= 0 ? '+' : ''}฿${formatTHB(h.totalExtraAll)}</b> (${h.paymentCount} งวด)`
+      );
+      if (saved.homeLoan.markedBill) {
+        homeLines.push(`• ติ๊กจ่ายบิล "${escapeHtml(saved.homeLoan.markedBill)}" ให้แล้ว ✅`);
+      }
+    }
 
     const replyText = [
       isIncome ? '🟢 <b>บันทึกรายรับจากสลิปเรียบร้อย</b>' : '🔴 <b>บันทึกรายจ่ายจากสลิปเรียบร้อย</b>',
@@ -295,6 +337,7 @@ async function handleSlipPhoto(msg) {
       `🏷️ หมวดหมู่: ${escapeHtml(saved.category)}`,
       `🏦 ธนาคาร: ${escapeHtml(saved.bank_name || '-')}`,
       `🕒 วัน/เวลา: ${saved.tx_date} ${saved.tx_time} น.`,
+      ...homeLines,
       ``,
       `📊 <b>สรุปวันที่ ${saved.tx_date}</b>`,
       `รับ ฿${formatTHB(todaySummary.income)} | จ่าย ฿${formatTHB(todaySummary.expense)} | สุทธิ <b>${todaySummary.net >= 0 ? '+' : ''}฿${formatTHB(todaySummary.net)}</b>`,
@@ -470,6 +513,8 @@ async function handleMessage(msg) {
   } else if (content === '/bills' || content === '!บิล') {
     const b = buildBillsMessage();
     await sendMessage(chatId, b.text, { reply_markup: b.reply_markup });
+  } else if (content === '/home' || content === '!บ้าน') {
+    await sendMessage(chatId, buildHomeLoanText());
   } else if (content === '/undo' || content === '!ลบ') {
     const latest = getTransactions()[0];
     if (!latest) {
@@ -533,6 +578,7 @@ async function startTelegramBot() {
       commands: [
         { command: 'today', description: 'สรุปรายรับ-รายจ่ายวันนี้' },
         { command: 'month', description: 'สรุปรอบเงินเดือนปัจจุบัน (24-23)' },
+        { command: 'home', description: 'สรุปค่าบ้าน ธอส และยอดทบสะสม' },
         { command: 'bills', description: 'ดูบิลประจำเดือนและกดจ่ายแล้ว' },
         { command: 'undo', description: 'ลบรายการล่าสุด' },
         { command: 'help', description: 'วิธีใช้งานและคำสั่งทั้งหมด' },

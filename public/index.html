@@ -267,6 +267,47 @@
       </div>
     </section>
 
+    <!-- GHB Home Loan & Extra Principal Tracker -->
+    <section class="glass-card relative overflow-hidden rounded-2xl p-4 sm:p-5">
+      <div class="absolute -right-10 -top-10 h-32 w-32 rounded-full bg-cyan-500/10 blur-3xl"></div>
+      <div class="mb-4 flex flex-wrap items-center justify-between gap-3">
+        <div>
+          <h2 class="flex items-center gap-2 text-sm font-semibold text-white sm:text-base">
+            <span class="inline-flex h-6 w-6 items-center justify-center rounded-lg bg-cyan-500/15 text-cyan-400">🏠</span>
+            สรุปค่าบ้าน ธอส (GHB) & ยอดทบสะสม
+          </h2>
+          <p class="text-xs text-slate-400">โอนไป ธอส (GHB) เมื่อไหร่ ระบบหักค่าบ้านอัตโนมัติและคำนวณส่วนต่างที่ทบจากฐาน <strong id="home-base-label" class="text-cyan-300">฿9,700.00</strong></p>
+        </div>
+        <button id="btn-edit-home-base" class="rounded-xl border border-slate-700/80 bg-slate-900/80 px-3 py-1.5 text-xs text-slate-300 transition hover:border-cyan-500/40 hover:text-white">
+          ⚙️ แก้ค่างวดปกติ
+        </button>
+      </div>
+
+      <div class="grid grid-cols-2 gap-3 lg:grid-cols-4">
+        <div class="rounded-xl border border-slate-800/80 bg-slate-950/60 p-3.5">
+          <p class="text-[11px] text-slate-400">สถานะรอบเดือนนี้</p>
+          <p id="home-cycle-paid" class="mt-1.5 text-lg font-bold text-white tabular-nums sm:text-xl">-</p>
+          <p id="home-cycle-extra" class="mt-0.5 text-[11px] text-slate-400">-</p>
+        </div>
+        <div class="rounded-xl border border-cyan-500/25 bg-cyan-950/20 p-3.5">
+          <p class="text-[11px] text-cyan-300">ยอดทบสะสมทั้งหมด</p>
+          <p id="home-total-extra" class="mt-1.5 text-lg font-bold text-cyan-400 tabular-nums sm:text-xl">+฿0.00</p>
+          <p id="home-payment-count" class="mt-0.5 text-[11px] text-slate-400">0 งวด</p>
+        </div>
+        <div class="rounded-xl border border-slate-800/80 bg-slate-950/60 p-3.5">
+          <p class="text-[11px] text-slate-400">จ่ายค่าบ้านสะสมทั้งหมด</p>
+          <p id="home-total-paid" class="mt-1.5 text-lg font-bold text-slate-100 tabular-nums sm:text-xl">฿0.00</p>
+          <p class="mt-0.5 text-[11px] text-slate-400">รวมทุกงวดที่โอน ธอส</p>
+        </div>
+        <div class="rounded-xl border border-slate-800/80 bg-slate-950/60 p-3.5">
+          <p class="text-[11px] text-slate-400">ประวัติงวดล่าสุด</p>
+          <div id="home-recent-list" class="mt-1.5 space-y-1 text-[11px] text-slate-300 tabular-nums">
+            <span class="text-slate-500">ยังไม่มีรายการ</span>
+          </div>
+        </div>
+      </div>
+    </section>
+
     <!-- Monthly Recurring Bills & Due Date Reminders -->
     <section class="glass-card rounded-2xl p-4 sm:p-5">
       <div class="mb-4 flex flex-wrap items-center justify-between gap-3">

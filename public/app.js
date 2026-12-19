@@ -180,9 +180,50 @@ async function loadDashboard() {
   renderKPIs(json);
   renderCashflowChart(json);
   renderCategoryChart(json);
+  renderHomeLoan(json.homeLoan);
   renderBills(json.bills);
   renderTransactions(json.transactions);
   renderNotifyPreview(json);
+}
+
+function renderHomeLoan(h) {
+  if (!h) return;
+  document.getElementById('home-base-label').textContent = fmtTHB(h.base);
+  const cyclePaidEl = document.getElementById('home-cycle-paid');
+  const cycleExtraEl = document.getElementById('home-cycle-extra');
+
+  if (h.cyclePaidDone) {
+    cyclePaidEl.textContent = fmtTHB(h.cyclePaid);
+    cyclePaidEl.className = 'mt-1.5 text-lg font-bold text-emerald-400 tabular-nums sm:text-xl';
+    cycleExtraEl.textContent = `✅ โอนแล้ว • ทบ ${h.cycleExtra >= 0 ? '+' : ''}${fmtTHB(h.cycleExtra)}`;
+    cycleExtraEl.className = 'mt-0.5 text-[11px] text-emerald-300';
+  } else {
+    cyclePaidEl.textContent = 'ยังไม่โอน';
+    cyclePaidEl.className = 'mt-1.5 text-lg font-bold text-amber-400 sm:text-xl';
+    cycleExtraEl.textContent = `รอโอนรอบนี้ (ฐาน ${fmtTHB(h.base)})`;
+    cycleExtraEl.className = 'mt-0.5 text-[11px] text-slate-400';
+  }
+
+  document.getElementById('home-total-extra').textContent =
+    (h.totalExtraAll >= 0 ? '+' : '-') + fmtTHB(Math.abs(h.totalExtraAll));
+  document.getElementById('home-payment-count').textContent = `สะสมจาก ${h.paymentCount} งวดที่โอน ธอส`;
+  document.getElementById('home-total-paid').textContent = fmtTHB(h.totalPaidAll);
+
+  const recentEl = document.getElementById('home-recent-list');
+  if (!h.history || !h.history.length) {
+    recentEl.innerHTML = '<span class="text-slate-500">ยังไม่มีรายการโอน ธอส</span>';
+  } else {
+    recentEl.innerHTML = h.history
+      .slice(0, 3)
+      .map(
+        (item) =>
+          `<div class="flex items-center justify-between gap-2">
+            <span class="text-slate-400">${escapeHtml(item.tx_date)}</span>
+            <span>${fmtTHB(item.amount)} <span class="text-cyan-400">(${item.extra >= 0 ? '+' : ''}${Number(item.extra).toLocaleString('th-TH')})</span></span>
+          </div>`
+      )
+      .join('');
+  }
 }
 
 function renderKPIs(data) {
@@ -833,6 +874,26 @@ document.addEventListener('DOMContentLoaded', () => {
   });
 
   document.getElementById('btn-open-bot-modal').addEventListener('click', () => openModal('modal-bot'));
+  document.getElementById('btn-edit-home-base').addEventListener('click', async () => {
+    const current = state.data?.homeLoan?.base || 9700;
+    const input = prompt('กำหนดค่างวดบ้านปกติ (บาท/เดือน) สำหรับคำนวณยอดทบ:', String(current));
+    if (input === null) return;
+    const base = Number(input);
+    if (!Number.isFinite(base) || base <= 0) {
+      showToast('กรุณากรอกตัวเลขที่ถูกต้อง', 'error');
+      return;
+    }
+    const res = await fetch('/api/settings/home-loan', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ base }),
+    });
+    const json = await res.json();
+    if (json.ok) {
+      showToast(`อัปเดตค่างวดบ้านปกติเป็น ${fmtTHB(json.base)} แล้ว`, 'success');
+      loadDashboard();
+    }
+  });
   document.getElementById('btn-trigger-daily-notify').addEventListener('click', triggerDailyNotify);
   document.getElementById('btn-trigger-bills-notify').addEventListener('click', triggerBillsNotify);
   document.getElementById('btn-test-bill-notify').addEventListener('click', triggerBillsNotify);

@@ -78,6 +78,76 @@ function getCycleStartDay() {
   return Number.isFinite(val) && val >= 1 && val <= 28 ? val : 24;
 }
 
+function getHomeLoanBase() {
+  const val = Number(getSetting('home_loan_base', '9700'));
+  return Number.isFinite(val) && val > 0 ? val : 9700;
+}
+
+function isHomeLoanTransaction(tx) {
+  if (!tx || tx.type !== 'expense') return false;
+  if (Number(tx.amount) < 1000) return false;
+  const hay = `${tx.title || ''} ${tx.receiver_name || ''} ${tx.bank_name || ''} ${tx.notes || ''}`;
+  return /ธอส|ธนาคารอาคารสงเคราะห์|\bghb\b|ค่าบ้าน|บ้านธอส/i.test(hay);
+}
+
+function getHomeLoanSummary(year, month, cycleStartDay = getCycleStartDay()) {
+  const base = getHomeLoanBase();
+  const { startDate, endDate } = getCycleRange(year, month, cycleStartDay);
+  const allExpenses = db
+    .prepare("SELECT * FROM transactions WHERE type = 'expense' AND amount >= 1000 ORDER BY tx_date DESC, id DESC")
+    .all();
+
+  const homeTxs = allExpenses.filter(isHomeLoanTransaction);
+
+  let totalPaidAll = 0;
+  let totalExtraAll = 0;
+  let cyclePaid = 0;
+  let cycleCount = 0;
+
+  const history = homeTxs.map((tx) => {
+    const extra = Number(tx.amount) - base;
+    totalPaidAll += Number(tx.amount);
+    totalExtraAll += extra;
+    if (tx.tx_date >= startDate && tx.tx_date <= endDate) {
+      cyclePaid += Number(tx.amount);
+      cycleCount += 1;
+    }
+    return {
+      id: tx.id,
+      tx_date: tx.tx_date,
+      amount: Number(tx.amount),
+      base,
+      extra,
+      title: tx.title,
+    };
+  });
+
+  const cycleExtra = cycleCount > 0 ? cyclePaid - base * cycleCount : 0;
+
+  return {
+    base,
+    cyclePaid,
+    cycleExtra,
+    cyclePaidDone: cycleCount > 0,
+    totalPaidAll,
+    totalExtraAll,
+    paymentCount: homeTxs.length,
+    history: history.slice(0, 12),
+  };
+}
+
+function autoMarkHomeLoanBillPaid(txDate) {
+  const cycle = getCurrentCyclePeriod(new Date(`${txDate}T12:00:00+07:00`));
+  const targetYm = `${cycle.year}-${String(cycle.month).padStart(2, '0')}`;
+  const bills = db.prepare('SELECT * FROM recurring_bills WHERE is_active = 1').all();
+  const homeBill = bills.find((b) => /ธอส|บ้าน|ghb|คอนโด|ที่พัก/i.test(`${b.name} ${b.notes}`));
+  if (homeBill) {
+    updateRecurringBill(homeBill.id, { last_paid_month: targetYm });
+    return homeBill.name;
+  }
+  return null;
+}
+
 /**
  * Compute the start/end YYYY-MM-DD dates for a given (year, month) and cycleStartDay.
  * - If cycleStartDay === 1: calendar month (YYYY-MM-01 to YYYY-MM-lastDay)
@@ -361,6 +431,37 @@ function seedInitialDataIfEmpty() {
 
 function addTransaction(data) {
   const parts = parseDateParts(data.tx_date);
+  const txType = data.type === 'income' ? 'income' : 'expense';
+  const amount = Number(data.amount) || 0;
+  let title = String(data.title || 'รายการจากสลิป').trim();
+  let category = String(data.category || (txType === 'income' ? 'รายรับอื่นๆ' : 'อื่นๆ')).trim();
+  let notes = String(data.notes || '').trim();
+
+  const candidate = {
+    type: txType,
+    amount,
+    title,
+    receiver_name: data.receiver_name || '',
+    bank_name: data.bank_name || '',
+    notes,
+  };
+  let homeLoanMeta = null;
+  if (isHomeLoanTransaction(candidate)) {
+    const base = getHomeLoanBase();
+    const extra = amount - base;
+    category = 'ที่อยู่อาศัย';
+    if (!/ค่าบ้าน/.test(title)) {
+      title = `ค่าบ้าน ธอส — ${title}`;
+    }
+    const extraNote =
+      extra >= 0
+        ? `ค่างวด ฿${base.toLocaleString('th-TH')} + ยอดทบ ฿${extra.toLocaleString('th-TH')}`
+        : `ค่างวด ฿${base.toLocaleString('th-TH')} (ขาด ฿${Math.abs(extra).toLocaleString('th-TH')})`;
+    notes = notes ? `${notes} | ${extraNote}` : extraNote;
+    const markedBill = autoMarkHomeLoanBillPaid(parts.dateStr);
+    homeLoanMeta = { base, extra, markedBill };
+  }
+
   const stmt = db.prepare(`
     INSERT INTO transactions (
       type, amount, title, category, bank_name, sender_name, receiver_name,
@@ -368,10 +469,10 @@ function addTransaction(data) {
     ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
   `);
   const res = stmt.run(
-    data.type === 'income' ? 'income' : 'expense',
-    Number(data.amount) || 0,
-    String(data.title || 'รายการจากสลิป').trim(),
-    String(data.category || (data.type === 'income' ? 'รายรับอื่นๆ' : 'อื่นๆ')).trim(),
+    txType,
+    amount,
+    title,
+    category,
     String(data.bank_name || '').trim(),
     String(data.sender_name || '').trim(),
     String(data.receiver_name || '').trim(),
@@ -383,9 +484,13 @@ function addTransaction(data) {
     parts.year,
     parts.month,
     parts.day,
-    String(data.notes || '').trim()
+    notes
   );
-  return db.prepare('SELECT * FROM transactions WHERE id = ?').get(res.lastInsertRowid);
+  const saved = db.prepare('SELECT * FROM transactions WHERE id = ?').get(res.lastInsertRowid);
+  if (homeLoanMeta) {
+    saved.homeLoan = homeLoanMeta;
+  }
+  return saved;
 }
 
 function deleteTransaction(id) {
@@ -651,4 +756,7 @@ module.exports = {
   getCycleStartDay,
   getCycleRange,
   getCurrentCyclePeriod,
+  getHomeLoanBase,
+  isHomeLoanTransaction,
+  getHomeLoanSummary,
 };

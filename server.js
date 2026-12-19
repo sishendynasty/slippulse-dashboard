@@ -21,6 +21,8 @@ const {
   getCycleStartDay,
   setSetting,
   getCurrentCyclePeriod,
+  getHomeLoanBase,
+  getHomeLoanSummary,
 } = require('./src/db');
 const { parseSlipImage } = require('./src/services/slipParser');
 const {
@@ -160,6 +162,15 @@ app.post('/api/settings/cycle', (req, res) => {
   res.json({ ok: true, cycleStartDay: getCycleStartDay(), currentCycle: getCurrentCyclePeriod() });
 });
 
+app.post('/api/settings/home-loan', (req, res) => {
+  const base = Number(req.body?.base);
+  if (!Number.isFinite(base) || base <= 0) {
+    return res.status(400).json({ ok: false, error: 'กรุณาระบุค่างวดบ้านปกติที่มากกว่า 0' });
+  }
+  setSetting('home_loan_base', String(base));
+  res.json({ ok: true, base: getHomeLoanBase() });
+});
+
 app.get('/api/dashboard', (req, res) => {
   const now = getBangkokDateParts();
   const cycleStartDay = req.query.cycleStartDay
@@ -183,6 +194,7 @@ app.get('/api/dashboard', (req, res) => {
     search,
   });
   const bills = getRecurringBills(year, month);
+  const homeLoan = getHomeLoanSummary(year, month, cycleStartDay);
 
   res.json({
     ok: true,
@@ -195,6 +207,7 @@ app.get('/api/dashboard', (req, res) => {
     todaySummary,
     transactions,
     bills,
+    homeLoan,
   });
 });
 
