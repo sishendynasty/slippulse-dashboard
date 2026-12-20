@@ -1,41 +1,54 @@
 /**
- * SlipPulse Gmail Auto-Sync (Google Apps Script)
+ * SlipPulse Gmail Auto-Sync v2 (Google Apps Script)
  * สำหรับบัญชี: chaiyasongkhram@gmail.com
- * ดักจับอีเมลแจ้งเตือนจาก Krungsri (KMA) และอีเมลสลิปเงินเดือน (รองรับไฟล์แนบ PDF ติดรหัสผ่าน) -> ส่งเข้า Railway อัตโนมัติทุก 1 นาที
+ * แก้ปัญหา Gmail รวมอีเมล Krungsri หัวข้อซ้ำไว้ใน Thread เดียวกัน โดยจำสถานะแยกตาม Message ID แทน Label!
  */
 
 const WEBHOOK_URL = 'https://slippulse-dashboard-production.up.railway.app/api/webhook/email-notify';
 const WEBHOOK_SECRET = 'sp-wh-20012016';
-const PROCESSED_LABEL_NAME = 'SlipPulse-Synced';
+const PROP_KEY = 'SYNCED_MSG_IDS_V2';
 
-// เงื่อนไขค้นหาอีเมล (Krungsri + สลิปเงินเดือน) ที่ยังไม่เคยซิงก์และอยู่ในช่วง 2 วันล่าสุด
+// ค้นหาอีเมลช่วง 2 วันล่าสุด (ไม่ใช้ -label เพราะ Gmail ชอบรวมเมลหัวข้อซ้ำเข้า Thread เดิม)
 const SEARCH_QUERY =
-  'newer_than:2d -label:' +
-  PROCESSED_LABEL_NAME +
-  ' (krungsri OR "ธนาคารกรุงศรี" OR KMA OR payslip OR "pay slip" OR "สลิปเงินเดือน" OR "เงินเดือน" OR salary)';
+  'newer_than:2d (krungsri OR "ธนาคารกรุงศรี" OR KMA OR payslip OR "pay slip" OR "สลิปเงินเดือน" OR "เงินเดือน" OR salary)';
+
+function getSyncedIdSet() {
+  const props = PropertiesService.getScriptProperties();
+  const raw = props.getProperty(PROP_KEY) || '[]';
+  try {
+    return new Set(JSON.parse(raw));
+  } catch (e) {
+    return new Set();
+  }
+}
+
+function saveSyncedIdSet(idSet) {
+  // เก็บเฉพาะ 300 messageId ล่าสุดเพื่อไม่ให้เกินขนาด Properties
+  const arr = Array.from(idSet).slice(-300);
+  PropertiesService.getScriptProperties().setProperty(PROP_KEY, JSON.stringify(arr));
+}
 
 function syncBankEmailsToSlipPulse() {
-  let label = GmailApp.getUserLabelByName(PROCESSED_LABEL_NAME);
-  if (!label) {
-    label = GmailApp.createLabel(PROCESSED_LABEL_NAME);
-  }
+  const syncedIds = getSyncedIdSet();
+  const threads = GmailApp.search(SEARCH_QUERY, 0, 20);
+  let changed = false;
 
-  const threads = GmailApp.search(SEARCH_QUERY, 0, 15);
   for (const thread of threads) {
     const messages = thread.getMessages();
-    let allHandled = true;
-
     for (const msg of messages) {
+      const msgId = msg.getId();
+      if (syncedIds.has(msgId)) continue;
+
       try {
         const payload = {
-          messageId: msg.getId(),
+          messageId: msgId,
           from: msg.getFrom(),
           subject: msg.getSubject(),
           date: msg.getDate().toISOString(),
           body: msg.getPlainBody() || msg.getBody().replace(/<[^>]+>/g, ' '),
         };
 
-        // รองรับทั้งไฟล์แนบ PDF (เช่น สลิปเงินเดือนติดรหัสผ่าน) และรูปภาพสลิป
+        // รองรับไฟล์แนบ PDF (เช่น สลิปเงินเดือนติดรหัสผ่าน) และรูปภาพสลิป
         const attachments = msg.getAttachments();
         for (const att of attachments) {
           const ct = (att.getContentType() || '').toLowerCase();
@@ -43,7 +56,6 @@ function syncBankEmailsToSlipPulse() {
           const isPdf = ct.indexOf('pdf') !== -1 || /\.pdf$/i.test(name);
           const isImg = ct.indexOf('image/') === 0;
           if (isPdf || isImg) {
-            // จำกัดขนาดไฟล์ไม่เกิน 6 MB เพื่อความเร็ว
             const bytes = att.getBytes();
             if (bytes.length <= 6 * 1024 * 1024) {
               payload.attachmentBase64 = Utilities.base64Encode(bytes);
@@ -63,16 +75,19 @@ function syncBankEmailsToSlipPulse() {
         });
 
         const code = res.getResponseCode();
-        Logger.log('Email [%s] -> HTTP %s: %s', payload.subject, code, res.getContentText());
-        if (code >= 500) allHandled = false;
+        Logger.log('Email [%s] (%s) -> HTTP %s: %s', payload.subject, msgId, code, res.getContentText());
+
+        if (code < 500) {
+          syncedIds.add(msgId);
+          changed = true;
+        }
       } catch (err) {
-        Logger.log('Error syncing email: %s', err.message);
-        allHandled = false;
+        Logger.log('Error syncing email %s: %s', msgId, err.message);
       }
     }
+  }
 
-    if (allHandled) {
-      thread.addLabel(label);
-    }
+  if (changed) {
+    saveSyncedIdSet(syncedIds);
   }
 }
