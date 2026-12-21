@@ -227,20 +227,29 @@ ${String(body || '').slice(0, 5000)}
 ${pdfText ? `\nเนื้อหาจากไฟล์แนบ PDF:\n${String(pdfText).slice(0, 6000)}` : ''}`;
 
   const endpoint = `https://generativelanguage.googleapis.com/v1beta/models/${encodeURIComponent(model)}:generateContent`;
-  const response = await fetch(endpoint, {
-    method: 'POST',
-    headers: {
-      'Content-Type': 'application/json',
-      'x-goog-api-key': apiKey,
+  const reqBody = JSON.stringify({
+    contents: [{ parts: [{ text: prompt }] }],
+    generationConfig: {
+      temperature: 0.1,
+      responseMimeType: 'application/json',
     },
-    body: JSON.stringify({
-      contents: [{ parts: [{ text: prompt }] }],
-      generationConfig: {
-        temperature: 0.1,
-        responseMimeType: 'application/json',
-      },
-    }),
   });
+
+  let response;
+  for (let attempt = 1; attempt <= 3; attempt++) {
+    response = await fetch(endpoint, {
+      method: 'POST',
+      headers: {
+        'Content-Type': 'application/json',
+        'x-goog-api-key': apiKey,
+      },
+      body: reqBody,
+    });
+    if (response.ok || (response.status !== 503 && response.status !== 429) || attempt === 3) {
+      break;
+    }
+    await new Promise((r) => setTimeout(r, attempt * 1500));
+  }
 
   if (!response.ok) {
     const errText = await response.text();
